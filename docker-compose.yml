@@ -1,0 +1,191 @@
+# LOOKIA : toute l'application dans Docker.
+#
+#   cp .env.docker.example .env        (puis renseigner APP_KEY et les mots de passe)
+#   docker compose up -d --build
+#
+#   Application : http://localhost:8080      Grafana : http://localhost:3000
+#   Prometheus  : http://localhost:9090      Jenkins : docker compose --profile ci up -d  ->  http://localhost:8081
+#
+# Ordre de démarrage : mysql (sain) -> liquibase (schéma à jour) -> backend, queue, scheduler -> frontend.
+# Les clés des services d'IA et des réseaux sociaux sont lues dans backend/.env s'il existe.
+
+name: lookia
+
+x-backend-env: &backend-env
+  APP_KEY: ${APP_KEY:?Définissez APP_KEY dans le fichier .env (voir .env.docker.example)}
+  APP_ENV: production
+  APP_DEBUG: "false"
+  APP_URL: http://localhost:${FRONTEND_PORT:-8080}
+  FRONTEND_URL: http://localhost:${FRONTEND_PORT:-8080}
+  CORS_ALLOWED_ORIGINS: http://localhost:${FRONTEND_PORT:-8080}
+  APP_VERSION: ${LOOKIA_TAG:-local}
+  LOG_CHANNEL: stderr
+  TRUSTED_PROXIES: "*"
+  DB_CONNECTION: mysql
+  DB_HOST: mysql
+  DB_PORT: "3306"
+  DB_DATABASE: lookia
+  DB_USERNAME: lookia
+  DB_PASSWORD: ${DB_PASSWORD:-lookia}
+  QUEUE_CONNECTION: database
+  METRICS_TOKEN: ""
+
+x-backend: &backend
+  image: ${REGISTRY:-localhost:5001}/lookia-backend:${LOOKIA_TAG:-local}
+  env_file:
+    - path: ./backend/.env
+      required: false
+  environment:
+    <<: *backend-env
+  volumes:
+    - storage:/var/www/html/storage/app
+  depends_on:
+    mysql:
+      condition: service_healthy
+    liquibase:
+      condition: service_completed_successfully
+  restart: unless-stopped
+
+services:
+  # ---------- Base de données ----------
+  mysql:
+    image: mariadb:10.11
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
+    environment:
+      MARIADB_DATABASE: lookia
+      MARIADB_USER: lookia
+      MARIADB_PASSWORD: ${DB_PASSWORD:-lookia}
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-root}
+      GRAFANA_DB_PASSWORD: ${GRAFANA_DB_PASSWORD:-grafana}
+    volumes:
+      - db:/var/lib/mysql
+      - ./devops/mysql/init-grafana-user.sh:/docker-entrypoint-initdb.d/10-grafana-user.sh:ro
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    restart: unless-stopped
+
+  # ---------- Schéma de la base (Liquibase) : s'exécute puis s'arrête ----------
+  liquibase:
+    image: liquibase/liquibase:4.28
+    command: ["--search-path=/liquibase/changelog", "--changelog-file=db.changelog-master.yaml", "update"]
+    environment:
+      LIQUIBASE_COMMAND_URL: jdbc:mariadb://mysql:3306/lookia
+      LIQUIBASE_COMMAND_USERNAME: lookia
+      LIQUIBASE_COMMAND_PASSWORD: ${DB_PASSWORD:-lookia}
+    volumes:
+      - ./devops/liquibase/changelog:/liquibase/changelog:ro
+    depends_on:
+      mysql:
+        condition: service_healthy
+    restart: "no"
+
+  # ---------- Backend Laravel ----------
+  backend:
+    <<: *backend
+    # Seul ce service construit l'image ; queue et scheduler réutilisent la même image
+    build:
+      context: ./backend
+      target: production
+      args:
+        APP_VERSION: ${LOOKIA_TAG:-local}
+    environment:
+      <<: *backend-env
+      # Rôles, réglages et compte administrateur (ADMIN_EMAIL / ADMIN_PASSWORD) : idempotent
+      RUN_SEED: "true"
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@lookia.ma}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-Admin12345}
+
+  # File d'attente : try-on, publications programmées, studio
+  queue:
+    <<: *backend
+    # Image construite par le service backend : ne jamais la télécharger
+    pull_policy: never
+    command: ["php", "artisan", "queue:work", "--timeout=600"]
+    healthcheck:
+      disable: true
+    depends_on:
+      backend:
+        condition: service_healthy
+
+  # Planificateur Laravel (publications programmées, nettoyages)
+  scheduler:
+    <<: *backend
+    # Image construite par le service backend : ne jamais la télécharger
+    pull_policy: never
+    command: ["php", "artisan", "schedule:work"]
+    healthcheck:
+      disable: true
+    depends_on:
+      backend:
+        condition: service_healthy
+
+  # ---------- Frontend React servi par Nginx ----------
+  frontend:
+    image: ${REGISTRY:-localhost:5001}/lookia-frontend:${LOOKIA_TAG:-local}
+    build:
+      context: ./frontend
+      target: production
+    environment:
+      BACKEND_UPSTREAM: backend:8080
+    ports:
+      - "${FRONTEND_PORT:-8080}:8080"
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # ---------- Monitoring ----------
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    command: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.retention.time=30d"]
+    volumes:
+      - ./devops/monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus:/prometheus
+    ports:
+      - "9090:9090"
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:11.3.0
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+      GF_USERS_DEFAULT_LANGUAGE: fr-FR
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/lookia-overview.json
+      GRAFANA_DB_PASSWORD: ${GRAFANA_DB_PASSWORD:-grafana}
+    volumes:
+      - ./devops/monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./devops/monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana:/var/lib/grafana
+    ports:
+      - "3000:3000"
+    depends_on:
+      - prometheus
+      - mysql
+    restart: unless-stopped
+
+  # ---------- Intégration continue (profil « ci ») ----------
+  jenkins:
+    profiles: ["ci"]
+    build: ./devops/jenkins
+    image: lookia-jenkins:local
+    user: root
+    ports:
+      - "8081:8080"
+      - "50000:50000"
+    volumes:
+      - jenkins:/var/jenkins_home
+      # Jenkins pilote le Docker de la machine (construction des images, conteneurs de test)
+      - /var/run/docker.sock:/var/run/docker.sock
+    restart: unless-stopped
+
+volumes:
+  db:
+  storage:
+  prometheus:
+  grafana:
+  jenkins:

@@ -1,0 +1,10 @@
+# Plugins installés dans l'image Jenkins de LOOKIA
+workflow-aggregator
+git
+github
+credentials-binding
+pipeline-stage-view
+timestamper
+junit
+coverage
+ws-cleanup
