@@ -100,4 +100,9 @@ return [
         'client_secret' => env('TIKTOK_CLIENT_SECRET'),
     ],
 
+    // Point de terminaison Prometheus (GET /api/metrics). Vide = accès libre (réseau interne Docker / Kubernetes).
+    'metrics' => [
+        'token' => env('METRICS_TOKEN', ''),
+    ],
+
 ];
