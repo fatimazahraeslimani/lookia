@@ -24,6 +24,7 @@ The interface is in French (the target users are French-speaking shops). The cod
 - [6. Architecture in one picture](#6-architecture-in-one-picture)
 - [7. Tests and quality](#7-tests-and-quality)
 - [8. Production checklist](#8-production-checklist)
+- [9. DevOps](#9-devops)
 
 ## Features
 
@@ -82,6 +83,10 @@ LOOKIA/
 ├── start-lookia.bat         Start everything locally (Windows)
 ├── start-lookia-public.bat  Put the app online with a free Cloudflare Quick Tunnel
 ├── start-tunnel.bat         Tunnel for public images / OAuth only
+├── docker-compose.yml       The whole stack in Docker (app, MariaDB, Liquibase, Prometheus, Grafana, Jenkins)
+├── Jenkinsfile              CI/CD pipeline (tests, schema check, images, GitOps deploy)
+├── devops/                  Kubernetes manifests (ArgoCD), Liquibase, monitoring, Jenkins image, Terraform
+├── DEVOPS.md                DevOps toolchain (in French): Docker, PHPUnit, Liquibase, Grafana, Jenkins, Terraform, ArgoCD
 ├── PROJECT_STRUCTURE.md     Where each file lives and how to add features
 └── README.md
 ```
@@ -236,7 +241,8 @@ Publishing rules applied before any send (official Meta and TikTok documentation
 
 ## 5. Database
 
-- Schema: Laravel migrations in `backend/database/migrations` (5 files). A full SQL export is in `backend/database/lookia_schema.sql` (for reading or importing in phpMyAdmin).
+- Schema: Laravel migrations in `backend/database/migrations` (8 files). A full SQL export is in `backend/database/lookia_schema.sql` (for reading or importing in phpMyAdmin).
+- In Docker and Kubernetes the schema is applied by **Liquibase** (`devops/liquibase/`), which produces exactly the same schema as the migrations (checked by the Jenkins pipeline). A schema change needs both a migration and a Liquibase changeset: see [DEVOPS.md](DEVOPS.md).
 - Social tables: `publications` (content type post / story / video, media, video + cover, per-network state in `platform_status`), `social_accounts` (one row per shop, network and account).
 - Main tables: `users`, `roles`, `products`, `product_images`, `product_variants`, `categories`, `suppliers`, `stock_movements`, `customers`, `sales`, `sale_details`, `sale_payments`, `sale_returns`, `sale_return_items`, `purchases`, `purchase_details`, `personal_images`, `generated_images`, `social_accounts`, `publications`, `brand_kits`, `studio_projects`, `studio_assets`, `notifications`, `activity_logs`, `settings`, plus Laravel's `jobs`, `cache`, `sessions`, `personal_access_tokens`.
 - Files: `storage/app/public` (product photos, generated images, Studio files, served under `/storage`) and `storage/app/private` (photos of people for try-on, never public).
@@ -267,7 +273,7 @@ Laravel API (:8000) ── routes/api.php ── Controllers (validation, JSON)
 ## 7. Tests and quality
 
 ```bash
-cd backend  && php artisan test     # 73 tests: business rules, till, permissions, AI and social integrations (APIs mocked: Stories, Reels, videos, chunked TikTok upload, OAuth confirmation, no double publishing, recovery), try-on formats, security
+cd backend  && php artisan test     # 78 tests: business rules, till, permissions, AI and social integrations (APIs mocked: Stories, Reels, videos, chunked TikTok upload, OAuth confirmation, no double publishing, recovery), try-on formats, security, health and Prometheus metrics endpoints
 cd frontend && npm test             # 43 unit tests (network rules, time zones, chunked upload, till calculations, API client, Studio design engine, menu permissions, try-on formats)
 cd frontend && npm run lint         # oxlint
 cd frontend && npm run build        # production build
@@ -284,3 +290,20 @@ External APIs are simulated in automated tests (`Http::fake`) so they run withou
 - Frontend: `VITE_API_URL=https://api.your-domain.com/api npm run build`, then serve `frontend/dist` with every route redirected to `index.html`.
 - Serve `storage/app/public` at `/storage` on a public HTTPS domain (or set `PUBLIC_MEDIA_URL`) so Instagram and TikTok can download images.
 - Use a commercial try-on provider (FASHN) if the shop sells with these images.
+
+---
+
+## 9. DevOps
+
+The project ships with a full DevOps toolchain that runs for free on one PC. Details (in French) in **[DEVOPS.md](DEVOPS.md)**.
+
+| Tool | Use |
+|---|---|
+| **Docker** | Production images for the backend (PHP 8.3 + Apache) and the frontend (Nginx); `docker compose up -d --build` starts everything |
+| **PHPUnit** | 78 backend tests, JUnit and coverage reports in Jenkins |
+| **Liquibase** | Versioned MariaDB schema with rollbacks, identical to the Laravel migrations |
+| **Prometheus + Grafana** | `GET /api/metrics` (sales, stock, queue, try-on, publications) and a ready-made dashboard |
+| **Jenkins** | Pipeline: tests → schema check → images → push → GitOps deploy |
+| **Terraform** | Local Kubernetes cluster (kind), image registry, secrets, ArgoCD |
+| **ArgoCD** | Keeps the cluster in sync with `devops/` in Git |
+
