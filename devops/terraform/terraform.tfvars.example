@@ -1,0 +1,19 @@
+# Copier en terraform.tfvars puis compléter (ce fichier n'est pas versionné : il contient des secrets).
+
+git_repository_url = "https://github.com/VOTRE-COMPTE/lookia.git"
+git_branch         = "main"
+
+# Seulement si le dépôt est privé (jeton GitHub en lecture)
+# git_username = "VOTRE-COMPTE"
+# git_token    = "ghp_..."
+
+admin_password = "Admin12345"
+
+# Windows avec Docker Desktop :
+# docker_host = "npipe:////.//pipe//docker_engine"
+
+# Clés des services externes de Laravel
+app_secrets = {
+  HF_TOKEN      = ""
+  FASHN_API_KEY = ""
+}
