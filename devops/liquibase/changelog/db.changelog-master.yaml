@@ -1,0 +1,16 @@
+# Changelog principal Liquibase de LOOKIA.
+# Liquibase applique ces fichiers dans l'ordre et note chaque changeset appliqué
+# dans la table DATABASECHANGELOG : un changeset n'est jamais exécuté deux fois.
+#
+# Pour faire évoluer le schéma : ajouter un fichier 004-....sql dans changes/
+# (et la migration Laravel équivalente, utilisée par les tests PHPUnit).
+databaseChangeLog:
+  - include:
+      file: changes/001-schema-initial.sql
+      relativeToChangelogFile: true
+  - include:
+      file: changes/002-laravel-migrations.sql
+      relativeToChangelogFile: true
+  - include:
+      file: changes/003-donnees-reference.sql
+      relativeToChangelogFile: true

@@ -1,0 +1,86 @@
+# Workers Laravel (vague 3) : même image que l'API, autre commande.
+#  - queue     : php artisan queue:work (try-on, génération d'images, publications)
+#  - scheduler : php artisan schedule:work (publications programmées, nettoyages)
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: queue
+  labels:
+    app.kubernetes.io/name: queue
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: queue
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: queue
+    spec:
+      securityContext:
+        fsGroup: 33
+      containers:
+        - name: queue
+          image: lookia-backend
+          args: ["php", "artisan", "queue:work", "--timeout=600"]
+          envFrom:
+            - configMapRef:
+                name: lookia-config
+            - secretRef:
+                name: lookia-app-secrets
+          resources:
+            requests: { cpu: 100m, memory: 256Mi }
+            limits: { memory: 1Gi }
+          volumeMounts:
+            - name: storage
+              mountPath: /var/www/html/storage/app
+      volumes:
+        - name: storage
+          persistentVolumeClaim:
+            claimName: lookia-storage
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: scheduler
+  labels:
+    app.kubernetes.io/name: scheduler
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: scheduler
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: scheduler
+    spec:
+      securityContext:
+        fsGroup: 33
+      containers:
+        - name: scheduler
+          image: lookia-backend
+          args: ["php", "artisan", "schedule:work"]
+          envFrom:
+            - configMapRef:
+                name: lookia-config
+            - secretRef:
+                name: lookia-app-secrets
+          resources:
+            requests: { cpu: 50m, memory: 128Mi }
+            limits: { memory: 512Mi }
+          volumeMounts:
+            - name: storage
+              mountPath: /var/www/html/storage/app
+      volumes:
+        - name: storage
+          persistentVolumeClaim:
+            claimName: lookia-storage

@@ -1,0 +1,71 @@
+# Application LOOKIA pour Kubernetes, déployée par ArgoCD (Application « lookia », chemin devops/).
+# Jenkins met à jour « newTag » et « APP_VERSION » à chaque version : ArgoCD voit le commit et déploie.
+#
+# Ordre (vagues ArgoCD) : 0 MariaDB -> 1 Job Liquibase -> 2 backend -> 3 workers, frontend, monitoring.
+# Le namespace « lookia » et le Secret « lookia-secrets » sont créés par Terraform (devops/terraform).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: lookia
+
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: lookia
+
+resources:
+  - k8s/mysql.yaml
+  - k8s/liquibase-job.yaml
+  - k8s/backend.yaml
+  - k8s/workers.yaml
+  - k8s/frontend.yaml
+  - k8s/prometheus.yaml
+  - k8s/grafana.yaml
+
+images:
+  - name: lookia-backend
+    newName: localhost:5001/lookia-backend
+    newTag: "latest"
+  - name: lookia-frontend
+    newName: localhost:5001/lookia-frontend
+    newTag: "latest"
+
+configMapGenerator:
+  # Réglages non secrets du backend (les secrets viennent de lookia-secrets)
+  - name: lookia-config
+    literals:
+      - APP_ENV=production
+      - APP_DEBUG=false
+      - APP_URL=http://localhost:8090
+      - FRONTEND_URL=http://localhost:8090
+      - CORS_ALLOWED_ORIGINS=http://localhost:8090
+      - LOG_CHANNEL=stderr
+      - TRUSTED_PROXIES=*
+      - DB_CONNECTION=mysql
+      - DB_HOST=mysql
+      - DB_PORT=3306
+      - DB_DATABASE=lookia
+      - DB_USERNAME=lookia
+      - QUEUE_CONNECTION=database
+      - APP_VERSION=latest
+  # Changelog Liquibase (mêmes fichiers que pour Docker Compose)
+  - name: liquibase-changelog
+    files:
+      - liquibase/changelog/db.changelog-master.yaml
+      - liquibase/changelog/changes/001-schema-initial.sql
+      - liquibase/changelog/changes/002-laravel-migrations.sql
+      - liquibase/changelog/changes/003-donnees-reference.sql
+  - name: mysql-init
+    files:
+      - mysql/init-grafana-user.sh
+  - name: prometheus-config
+    files:
+      - monitoring/prometheus/prometheus.yml
+  - name: grafana-datasources
+    files:
+      - monitoring/grafana/provisioning/datasources/datasources.yaml
+  - name: grafana-dashboard-providers
+    files:
+      - monitoring/grafana/provisioning/dashboards/dashboards.yaml
+  - name: grafana-dashboards
+    files:
+      - monitoring/grafana/dashboards/lookia-overview.json
