@@ -1,0 +1,19 @@
+# Prometheus : collecte des métriques toutes les 15 s.
+# Les noms d'hôtes (backend, prometheus) sont identiques dans Docker Compose et dans Kubernetes.
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  # Métriques métier et techniques de LOOKIA (GET /api/metrics, MetricsController)
+  - job_name: lookia-backend
+    metrics_path: /api/metrics
+    static_configs:
+      - targets: ["backend:8080"]
+        labels:
+          app: lookia
+
+  # Prometheus se surveille lui-même
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]

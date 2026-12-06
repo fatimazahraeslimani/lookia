@@ -1,0 +1,21 @@
+# Sources de données créées automatiquement au démarrage de Grafana.
+apiVersion: 1
+datasources:
+  - name: Prometheus
+    uid: prometheus
+    type: prometheus
+    access: proxy
+    url: http://prometheus:9090
+    isDefault: true
+
+  # Lecture directe des ventes dans la base (compte « grafana » en lecture seule)
+  - name: LOOKIA MariaDB
+    uid: mariadb
+    type: mysql
+    url: mysql:3306
+    user: grafana
+    jsonData:
+      database: lookia
+      maxOpenConns: 5
+    secureJsonData:
+      password: ${GRAFANA_DB_PASSWORD}
