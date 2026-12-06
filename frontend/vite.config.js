@@ -7,7 +7,7 @@ import react from '@vitejs/plugin-react'
 //    (start-lookia-public.bat) : une seule adresse HTTPS sert l'application et l'API.
 // changeOrigin: false garde l'en-tête Host d'origine : derrière le tunnel, Laravel voit l'adresse
 // publique (liens de pagination, URL des images) et non 127.0.0.1:8000.
-const target = { target: 'http://127.0.0.1:8000', changeOrigin: false }
+const target = { target: 'http://127.0.0.1:8080', changeOrigin: false }
 const backend = {
   '/api': target,
   '/storage': target,

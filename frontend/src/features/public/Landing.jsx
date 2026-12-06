@@ -6,6 +6,7 @@ import Icon from '../../components/ui/Icon'
 import ThemeToggle from '../../components/ui/ThemeToggle'
 import useReveal from '../../hooks/useReveal'
 import TryOnShowcase from './TryOnShowcase'
+import HeroVideo from './HeroVideo'
 import { EXAMPLES, useRealResults } from './showcase'
 import './landing.css'
 
@@ -165,6 +166,16 @@ export default function Landing() {
       <main id="contenu">
         {/* 1. HÉROS : ESSAYAGE IA + PARTAGE */}
         <section className="lp-hero" aria-labelledby="hero-title">
+          <HeroVideo
+              playlists={{
+                wide: ['/assets/videos/8423878-uhd_4096_2160_25fps.mp4'],
+                mid: ['/assets/videos/8423878-uhd_4096_2160_25fps.mp4'],
+                tall: ['/assets/videos/8423878-uhd_4096_2160_25fps.mp4'],
+              }}
+              label="Vidéo de présentation de LOOKIA"
+              priority
+            />
+        
           <div className="lp-wrap lp-hero-grid">
             <div className="lp-hero-copy">
               <span className="lp-eyebrow" data-reveal><span className="lp-star" aria-hidden="true" />Essayage virtuel par IA pour boutiques de mode</span>
