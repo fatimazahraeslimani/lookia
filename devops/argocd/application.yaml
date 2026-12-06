@@ -1,0 +1,27 @@
+# Application ArgoCD « lookia » (déjà créée par Terraform : helm_release.lookia_application).
+# Fichier fourni pour une installation manuelle d'ArgoCD :
+#   kubectl apply -n argocd -f devops/argocd/application.yaml
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: lookia
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/VOTRE-COMPTE/lookia.git   # à remplacer
+    targetRevision: main
+    path: devops
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: lookia
+  syncPolicy:
+    automated:
+      prune: true      # supprime ce qui a été retiré de Git
+      selfHeal: true   # annule les modifications faites à la main dans le cluster
+    retry:
+      limit: 10
+      backoff:
+        duration: 30s
+        factor: 2
+        maxDuration: 5m
