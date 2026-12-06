@@ -1,0 +1,45 @@
+# ---- Dependencies & builds
+node_modules/
+frontend/dist/
+backend/vendor/
+
+# ---- Secrets: environment files, keys, credentials (only the *.example templates are committed)
+.env
+.env.*
+!.env.example
+!.env.docker.example
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa*
+auth.json
+credentials*.json
+service-account*.json
+backend/storage/*.key
+backend/storage/app/tunnel.json
+
+# ---- User uploads & generated media (private photos, AI results) and logs
+backend/storage/app/public/*
+backend/storage/app/private/*
+backend/public/storage
+*.log
+
+# ---- Local runtime files
+LOOKIA-URL-PUBLIQUE.txt
+*.sqlite
+*.sqlite3
+
+# ---- OS / editor
+.DS_Store
+Thumbs.db
+
+# ---- Terraform (état et variables contenant des secrets)
+devops/terraform/.terraform/
+devops/terraform/.terraform.lock.hcl
+devops/terraform/*.tfstate
+devops/terraform/*.tfstate.*
+devops/terraform/terraform.tfvars
+
+# ---- Rapports de tests (Jenkins)
+reports/

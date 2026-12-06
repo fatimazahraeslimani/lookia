@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="description" content="LOOKIA : essayage virtuel IA, gestion de stock et publication Instagram, Facebook et TikTok pour les boutiques de mode." />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#F7F4EE" />
+    <meta property="og:title" content="LOOKIA, essayage virtuel IA pour boutiques de mode" />
+    <meta property="og:description" content="Une photo, un vêtement de votre stock : un visuel réaliste généré par IA, publié sur vos réseaux." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <script>
+      // Apply the saved theme (light | dark | system) before first paint, so there is no flash.
+      (function () {
+        var pref = 'system'
+        try { pref = localStorage.getItem('lookia-theme') || 'system' } catch (e) {}
+        var dark = pref === 'dark' || (pref === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)
+        var root = document.documentElement
+        root.dataset.theme = dark ? 'dark' : 'light'
+        root.dataset.themePref = pref
+        var meta = document.querySelector('meta[name="theme-color"]')
+        if (meta) meta.setAttribute('content', dark ? '#11100F' : '#F7F4EE')
+      })()
+    </script>
+    <title>LOOKIA · Smart Store</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>
