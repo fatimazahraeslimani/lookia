@@ -14,9 +14,15 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias(['role' => \App\Http\Middleware\EnsureRole::class]);
-        // Seul relais de confiance : le proxy local (Vite / tunnel Cloudflare sur cette machine).
+        // Relais de confiance : par défaut le proxy local (Vite / tunnel Cloudflare sur cette machine).
+        // Dans Docker et Kubernetes, le Nginx du frontend relaie les appels : TRUSTED_PROXIES=* (réseau interne).
         // Laravel lit alors l'IP réelle du visiteur (limites de débit) et le schéma HTTPS public.
-        $middleware->trustProxies(at: ['127.0.0.1', '::1']);
+        $proxies = trim((string) env('TRUSTED_PROXIES', ''));
+        $middleware->trustProxies(at: match ($proxies) {
+            '' => ['127.0.0.1', '::1'],
+            '*' => '*',
+            default => array_map('trim', explode(',', $proxies)),
+        });
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
