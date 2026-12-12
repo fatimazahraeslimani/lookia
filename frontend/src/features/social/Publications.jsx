@@ -4,10 +4,12 @@ import api, { errorMessage } from '../../api/client'
 import { useAuth } from '../../context/AuthContext'
 import { useToast } from '../../context/ToastContext'
 import Icon from '../../components/ui/Icon'
+import Menu from '../../components/ui/Menu'
 import BrandLogo from '../../components/ui/BrandLogo'
-import { Confirm, Empty, Pagination, Segmented, Spinner, useFetch } from '../../components/ui'
+import { Confirm, Empty, ErrorState, Pagination, SearchInput, Segmented, Skeleton, useFetch } from '../../components/ui'
 import { NAMES, PLATFORMS, STATE_LABEL, STATUS_LABEL, TABS, TYPES, textFor } from './social'
 import { DEFAULT_TZ, formatInTz } from './time'
+import { patchQuery } from '../../hooks/useUrlFilters'
 import { useHub } from './hub'
 
 const EMPTY_TAB = {
@@ -48,6 +50,8 @@ function PublicationCard({ p, tz, onEdit, onAct, onDelete, busy }) {
     } catch (e) { notify(errorMessage(e), 'error') }
   }
   const files = (p.media_urls?.length || 0) + (p.video_url ? 1 : 0)
+  const byHand = ['manual_required', 'partial', 'failed'].includes(p.status) // the shop may have to publish it itself: media and text at hand
+  const retryable = byHand && failed.length > 0
   const copy = () => navigator.clipboard?.writeText(textFor(p, 'instagram')).then(() => notify('Texte copié : collez-le dans l\'application du réseau.'), () => notify('Copie impossible.', 'error'))
 
   return (
@@ -83,19 +87,16 @@ function PublicationCard({ p, tz, onEdit, onAct, onDelete, busy }) {
         </ul>
         <div className="pub-actions">
           {['draft', 'scheduled'].includes(p.status) && <button type="button" className="btn btn-sm btn-primary" disabled={busy} onClick={() => onAct(p, 'publish')}><Icon name="send" />Publier maintenant</button>}
-          {['failed', 'partial', 'manual_required'].includes(p.status) && failed.length > 0 && (
-            <button type="button" className="btn btn-sm btn-primary" disabled={busy} onClick={() => onAct(p, 'publish')}><Icon name="refresh" />Réessayer sur {failed.map((x) => NAMES[x]).join(', ')}</button>)}
+          {retryable && <button type="button" className="btn btn-sm btn-primary" disabled={busy} title={`Réessayer sur ${failed.map((x) => NAMES[x]).join(', ')}`} onClick={() => onAct(p, 'publish')}><Icon name="refresh" />Réessayer</button>}
           {editable && <button type="button" className="btn btn-sm btn-outline" onClick={() => onEdit(p)}><Icon name="edit" />Modifier</button>}
-          {p.status === 'scheduled' && <button type="button" className="btn btn-sm btn-outline" disabled={busy} onClick={() => onAct(p, 'unschedule')}><Icon name="clock" />Déprogrammer</button>}
-          {['manual_required', 'partial', 'failed'].includes(p.status) && files > 0 && <>
-            {Array.from({ length: files }, (_, i) => (
-              <button key={i} type="button" className="btn btn-sm btn-outline" onClick={() => download(i)}><Icon name="download" />{files > 1 ? `Média ${i + 1}` : 'Télécharger le média'}</button>))}
-            {p.caption && <button type="button" className="btn btn-sm btn-outline" onClick={copy}><Icon name="copy" />Copier le texte</button>}
-          </>}
-          {['published', 'partial'].includes(p.status) && Object.values(p.platform_status || {}).some((s) => s.state === 'published' && s.id) && (
-            <button type="button" className="btn btn-sm btn-outline" disabled={busy} onClick={() => onAct(p, 'refresh-stats')}><Icon name="chart" />Actualiser les statistiques</button>)}
-          <button type="button" className="btn btn-sm btn-outline" disabled={busy} onClick={() => onAct(p, 'duplicate')}><Icon name="duplicate" />Dupliquer</button>
-          {p.status !== 'publishing' && <button type="button" className="btn btn-sm btn-ghost-danger" onClick={() => onDelete(p)}><Icon name="trash" />Supprimer</button>}
+          <Menu label="Plus d'actions pour cette publication" items={[
+            p.status === 'scheduled' && { label: 'Déprogrammer', icon: 'clock', disabled: busy, onClick: () => onAct(p, 'unschedule') },
+            ...(byHand ? Array.from({ length: files }, (_, i) => ({ label: files > 1 ? `Télécharger le média ${i + 1}` : 'Télécharger le média', icon: 'download', onClick: () => download(i) })) : []),
+            byHand && p.caption && { label: 'Copier le texte', icon: 'copy', onClick: copy },
+            ['published', 'partial'].includes(p.status) && Object.values(p.platform_status || {}).some((s) => s.state === 'published' && s.id) && { label: 'Actualiser les statistiques', icon: 'chart', disabled: busy, onClick: () => onAct(p, 'refresh-stats') },
+            { label: 'Dupliquer', icon: 'duplicate', disabled: busy, onClick: () => onAct(p, 'duplicate') },
+            p.status !== 'publishing' && { label: 'Supprimer', icon: 'trash', danger: true, onClick: () => onDelete(p) },
+          ]} />
         </div>
       </div>
     </article>
@@ -113,23 +114,12 @@ export default function Publications() {
   const q = params.get('q') || ''
   const platform = params.get('platform') || ''
   const page = Number(params.get('page') || 1)
-  const [search, setSearch] = useState(q)
   const list = useFetch(tab ? '/publications' : null, { tab, q: q || undefined, platform: platform || undefined, page }, [version])
   const [del, setDel] = useState(null)
   const [confirm, setConfirm] = useState(null)
   const [busy, setBusy] = useState(null)
 
-  const update = (patch) => {
-    const next = new URLSearchParams(params)
-    Object.entries(patch).forEach(([k, v]) => (v ? next.set(k, v) : next.delete(k)))
-    if (!('page' in patch)) next.delete('page')
-    setParams(next, { replace: true })
-  }
-  useEffect(() => {
-    const t = setTimeout(() => { if (search !== q) update({ q: search }) }, 300)
-    return () => clearTimeout(t)
-  }, [search]) // eslint-disable-line react-hooks/exhaustive-deps
-
+  const update = (patch) => setParams(patchQuery(window.location.search, patch), { replace: true })
   // Suivi en direct : envois en cours et vidéos en préparation chez les réseaux
   const items = list.data?.data || []
   const live = items.filter((p) => p.status === 'publishing' || Object.values(p.platform_status || {}).some((s) => s.state === 'processing'))
@@ -174,7 +164,7 @@ export default function Publications() {
       <div className="pub-toolbar">
         <Segmented label="Publications" value={tab} onChange={(t) => update({ tab: t })} options={TABS.map(([k, l]) => [k, l, counts[k] ?? null])} />
         <div className="row pub-filters">
-          <div className="search"><Icon name="search" /><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Rechercher dans les textes…" aria-label="Rechercher une publication" /></div>
+          <SearchInput value={q} onChange={(v) => update({ q: v })} placeholder="Rechercher dans les textes…" label="Rechercher une publication" />
           <div className="net-filter" role="group" aria-label="Filtrer par réseau">
             <button type="button" className={!platform ? 'is-active' : ''} aria-pressed={!platform} onClick={() => update({ platform: '' })}>Tous</button>
             {PLATFORMS.map((x) => (
@@ -185,10 +175,10 @@ export default function Publications() {
       </div>
 
       {list.error && !list.data ? (
-        <div className="card"><Empty icon="alert" title="Chargement impossible" action={<button className="btn btn-primary" onClick={list.reload}>Réessayer</button>}>Vérifiez votre connexion puis réessayez.</Empty></div>
-      ) : !tab || !list.data ? <Spinner /> : !items.length ? (
+        <ErrorState error={list.error} onRetry={list.reload} />
+      ) : !tab || !list.data ? <Skeleton rows={4} /> : !items.length ? (
         <div className="card">{filtered
-          ? <Empty icon="search" title="Aucun résultat" action={<button className="btn btn-outline" onClick={() => { setSearch(''); update({ q: '', platform: '' }) }}>Effacer les filtres</button>}>Aucune publication ne correspond à cette recherche.</Empty>
+          ? <Empty icon="search" title="Aucun résultat" action={<button className="btn btn-outline" onClick={() => update({ q: '', platform: '' })}>Effacer les filtres</button>}>Aucune publication ne correspond à cette recherche.</Empty>
           : <Empty icon={icon} title={title} action={tab !== 'todo' && <button className="btn btn-primary" onClick={() => openComposer(tab === 'scheduled' ? { preset: { when: 'schedule' } } : {})}><Icon name="plus" />Nouvelle publication</button>}>{text}</Empty>}
         </div>
       ) : (

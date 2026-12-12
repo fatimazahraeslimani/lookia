@@ -24,7 +24,8 @@ class OAuthService
 {
     public const PROVIDERS = ['facebook', 'instagram', 'tiktok'];
 
-    private const FB_SCOPES = 'pages_show_list,pages_read_engagement,pages_manage_posts,instagram_basic,instagram_content_publish,business_management';
+    private const FB_SCOPES = 'pages_show_list,pages_read_engagement,pages_manage_posts,business_management';
+    private const FB_IG_SCOPES = 'instagram_basic,instagram_content_publish';
     private const IG_SCOPES = 'instagram_business_basic,instagram_business_content_publish';
     private const TT_SCOPES = 'user.info.basic,video.upload,video.publish';
 
@@ -35,6 +36,12 @@ class OAuthService
             'instagram' => (bool) (config('services.instagram.app_id') && config('services.instagram.app_secret')),
             'tiktok' => (bool) (config('services.tiktok.client_key') && config('services.tiktok.client_secret')),
         ];
+    }
+
+    /** Meta refuse une autorisation absente de l'application : META_INSTAGRAM=false pour une application Pages Facebook seules. */
+    private static function fbScopes(): string
+    {
+        return self::FB_SCOPES.(config('services.meta.instagram') ? ','.self::FB_IG_SCOPES : '');
     }
 
     public static function redirectUri(string $provider): string
@@ -56,7 +63,7 @@ class OAuthService
         return match ($provider) {
             'facebook' => 'https://www.facebook.com/'.config('services.meta.graph_version').'/dialog/oauth?'.http_build_query([
                 'client_id' => config('services.meta.app_id'), 'redirect_uri' => $redirect, 'state' => $state,
-                'response_type' => 'code', 'scope' => self::FB_SCOPES]),
+                'response_type' => 'code', 'scope' => self::fbScopes()]),
             'instagram' => 'https://www.instagram.com/oauth/authorize?'.http_build_query([
                 'client_id' => config('services.instagram.app_id'), 'redirect_uri' => $redirect, 'state' => $state,
                 'response_type' => 'code', 'scope' => self::IG_SCOPES, 'enable_fb_login' => 'false']),
@@ -107,7 +114,7 @@ class OAuthService
         // Jeton utilisateur longue durée -> jetons de Page sans expiration fixe
         $long = MetaGraph::send(fn () => MetaGraph::http()->get("{$base}/oauth/access_token", $app + ['grant_type' => 'fb_exchange_token', 'fb_exchange_token' => $short]))['access_token'];
         $pages = MetaGraph::send(fn () => MetaGraph::http()->get("{$base}/me/accounts", [
-            'fields' => 'id,name,access_token,tasks,picture{url},instagram_business_account{id,username,profile_picture_url}', 'limit' => 100, 'access_token' => $long]))['data'] ?? [];
+            'fields' => 'id,name,access_token,tasks,picture{url}'.(config('services.meta.instagram') ? ',instagram_business_account{id,username,profile_picture_url}' : ''), 'limit' => 100, 'access_token' => $long]))['data'] ?? [];
         if (! $pages) {
             throw new SocialApiException('Aucune Page Facebook autorisée. Lors de la connexion, sélectionnez au moins une Page que vous gérez.');
         }
@@ -115,12 +122,12 @@ class OAuthService
         foreach ($pages as $page) {
             $out[] = $this->pending('facebook', 'facebook_login', $page['id'], [
                 'account_name' => $page['name'], 'avatar_url' => $page['picture']['data']['url'] ?? null,
-                'access_token' => $page['access_token'], 'scopes' => self::FB_SCOPES, 'token_expires_at' => null,
+                'access_token' => $page['access_token'], 'scopes' => self::fbScopes(), 'token_expires_at' => null,
                 'meta' => ['tasks' => $page['tasks'] ?? []]]);
             if ($ig = $page['instagram_business_account'] ?? null) {
                 $out[] = $this->pending('instagram', 'facebook_login', $ig['id'], [
                     'account_name' => $ig['username'] ?? $page['name'], 'avatar_url' => $ig['profile_picture_url'] ?? null,
-                    'access_token' => $page['access_token'], 'scopes' => self::FB_SCOPES, 'token_expires_at' => null,
+                    'access_token' => $page['access_token'], 'scopes' => self::fbScopes(), 'token_expires_at' => null,
                     'meta' => ['page_id' => $page['id'], 'page_name' => $page['name']]]);
             }
         }

@@ -9,6 +9,7 @@ LOOKIA/
 ├── frontend/             React application (what the user sees)
 ├── start-lookia.bat      Starts API + queue + scheduler + frontend, opens the browser (Windows)
 ├── start-tunnel.bat      Free HTTPS tunnel so Instagram/TikTok can download images (Windows)
+├── docs/social/          LOOKIA's own social accounts: setup guide, profiles, content calendar, visuals
 ├── README.md             Overview, installation, configuration, running, production
 └── PROJECT_STRUCTURE.md  This file
 ```
@@ -122,10 +123,13 @@ frontend/src/
 ├── components/                 Shared building blocks used by many features
 │   ├── layout/
 │   │   ├── AppLayout.jsx       Sidebar, top bar, search, notifications badge, mobile drawer
-│   │   └── menu.js             Sidebar entries, sections and roles (single source of truth)
+│   │   └── menu.js             Sidebar entries, sections, roles and phone bar (single source of truth)
 │   └── ui/
-│       ├── index.jsx           Spinner, Empty, PageHead, Modal, Field, Pagination, badges, money(), useFetch(), Confirm, AuthImage
-│       ├── Icon.jsx            All SVG icons (add new ones here)
+│       ├── index.jsx           useFetch(), Async (loading / error / content), Field, Modal, Confirm, SearchInput, FilterBar, StatCard, badges, money()…
+│       ├── Brand.jsx           The LOOKIA logo (only one)
+│       ├── Menu.jsx            « Plus » menu for secondary actions
+│       ├── Picture.jsx         Brand images (AVIF / WebP, sizes in images.json)
+│       ├── Icon.jsx            All icons (Lucide, add new ones here)
 │       ├── Charts.jsx          Line / bar / doughnut charts (validated colour order)
 │       └── CrudPage.jsx        Generic list + add/edit/delete page (categories, suppliers, customers)
 ├── features/
@@ -148,7 +152,7 @@ frontend/src/
 │   ├── social/                 SocialAccounts, Publications, Calendar, PublicationForm
 │   ├── account/                Profile, Settings (shop + team), Notifications
 │   ├── admin/                  AdminDashboard, AdminUsers, AdminSettings (+ integrations status)
-│   └── public/                 Landing (home page for visitors) + landing.css, NotFound
+│   └── public/                 Landing (home page for visitors) + TryOnDemo, HeroVideo, AmbientClip, landing.css; Legal (texts in legalTexts.js); NotFound
 └── styles/
     └── lookia.css              The design system (tokens, components, layouts, responsive, motion)
 ```
@@ -156,7 +160,9 @@ frontend/src/
 Tests live next to the code they test (`*.test.js`), run with `npm test`.
 
 ### 3.1 The design system (`styles/lookia.css`)
-- **Tokens** at the top (`:root`): colours (`--primary`, `--text`, `--muted`, status colours), radii, shadows, fonts (`--font` Geist, `--display` Fraunces for every heading), motion (`--ease-out`, `--dur-fast`, `--dur`, `--dur-enter`, `--stagger`).
+- **Tokens** at the top (`:root`): colours (`--primary`, `--text`, `--muted`, status colours), radii, shadows, fonts (`--font` Geist, `--display` Fraunces for page titles and key moments), type scale (`--fs-*`, 12 px minimum), radii (`--radius-*`) and spacing (`--sp-*`): use the scales, never raw values, motion (`--ease-out`, `--dur-fast`, `--dur`, `--dur-enter`, `--stagger`).
+- **Colour rule:** terracotta (`btn-primary`) marks the one main action of a screen; every other button is neutral.
+- **Lists:** filters live in the address (`hooks/useUrlFilters.js`); `Async` shows the placeholder, the error with « Réessayer », or the content; phones get two-line rows (`row-cards`) instead of tables.
 - **Use the existing classes** instead of inline styles: `card`, `btn btn-primary|btn-secondary|btn-outline|btn-danger|btn-sm`, `icon-btn`, `input`, `select`, `textarea`, `field`, `form-grid`, `chips/chip`, `badge badge-*`, `alert alert-*`, `table-wrap/table`, `empty-state`, `toolbar`, `grid grid-2|3|4`, `row`, `stack`.
 - Rules followed: edges come from soft shadows (`--ring`, `--shadow`), not hard borders; buttons give press feedback (`:active` scale); hover effects only exist on devices with a real mouse; animations use `transform`/`opacity`, stay under 250 ms and respect "reduce motion".
 
@@ -173,7 +179,8 @@ Tests live next to the code they test (`*.test.js`), run with `npm test`.
 | Add an **AI provider** | Try-on: a class implementing `TryOnProvider` + register it in `TryOnManager`. Studio text: add an entry in `AiTextService::DRIVERS`. Images: a method in `ImageGenService` |
 | Add a **social platform** | A publisher implementing `SocialPublisher` + OAuth flow in `OAuthService` + `PublicationService::publisher()` |
 | Add a **setting** for the admin | Validate it in `AdminController::saveSettings` → field in `features/admin/AdminSettings.jsx` → read it with `Setting::get('key', default)` |
-| Add an **icon** | Add its SVG path in `components/ui/Icon.jsx` |
+| Add an **icon** | Map a Lucide icon to a name in `components/ui/Icon.jsx` |
+| Change LOOKIA's **own posts** | `docs/social/posts.json` → `node docs/social/render.mjs` → `php artisan lookia:import-drafts <shop e-mail>` (drafts only) |
 | Add a **scheduled task** | `Schedule::command(...)` in `backend/routes/console.php` |
 | Add a **test** | Backend: `backend/tests/Feature/*Test.php` (use `Http::fake` for external APIs). Frontend: `*.test.js` next to the file |
 | Translate a **validation message** | `backend/lang/fr/validation.php` (messages and field names) |

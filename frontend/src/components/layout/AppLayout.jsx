@@ -1,26 +1,19 @@
-import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Fragment, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { indicatorStyle, visibleMenu } from './menu'
+import { indicatorStyle, phoneBar, visibleMenu } from './menu'
 import { watchTables } from './stackTables'
 import useReveal from '../../hooks/useReveal'
 import { useAuth } from '../../context/AuthContext'
 import api from '../../api/client'
+import Brand from '../ui/Brand'
 import Icon from '../ui/Icon'
+import { Skeleton } from '../ui'
 import ThemeToggle from '../ui/ThemeToggle'
 
 function Avatar({ user, size = 40 }) {
   return user?.avatar_url
     ? <img className="avatar" src={user.avatar_url} alt="" style={{ width: size, height: size, objectFit: 'cover' }} />
     : <span className="avatar" style={{ width: size, height: size }}>{(user?.name || '?').slice(0, 1).toUpperCase()}</span>
-}
-
-export function Brand({ to = '/', onClick }) {
-  return (
-    <Link to={to} className="brand" onClick={onClick}>
-      <span className="brand-logo" aria-hidden="true">L</span>
-      <span className="brand-text"><strong>LOOKIA</strong><small>Smart Store</small></span>
-    </Link>
-  )
 }
 
 export default function Layout() {
@@ -110,11 +103,14 @@ export default function Layout() {
   const heading = (it) => {
     if (!it.section || seen.has(it.section)) return null
     seen.add(it.section)
-    return <div className="nav-label">{it.section}</div>
+    return it.section === 'Compte' ? <hr className="nav-sep" /> : <div className="nav-label">{it.section}</div>
   }
 
+  const bar = phoneBar[user.role]
+
   return (
-    <div className={`app ${menuOpen ? 'menu-open' : ''}`}>
+    <div className={`app ${menuOpen ? 'menu-open' : ''} ${bar ? 'has-bar' : ''}`}>
+      <a href="#contenu" className="skip-link">Aller au contenu</a>
       <aside id="app-menu" className="sidebar" aria-label="Menu principal">
         <div className="sidebar-head">
           <Brand />
@@ -139,10 +135,11 @@ export default function Layout() {
               </NavLink>
             </Fragment>))}
         </nav>
+        <div className="sidebar-theme"><span>Thème</span><ThemeToggle /></div>
         <div className="sidebar-user">
           <Avatar user={user} size={34} />
           <div className="sidebar-user-text"><strong>{user.name}</strong><small>{user.role_label}{user.shop ? ` · ${user.shop}` : ''}</small></div>
-          <button className="btn-logout" onClick={logout} title="Déconnexion" aria-label="Déconnexion"><Icon name="logout" /></button>
+          <button className="btn-logout" onClick={logout} title="Se déconnecter" aria-label="Se déconnecter"><Icon name="logout" /></button>
         </div>
       </aside>
       <button type="button" className="sidebar-overlay" onClick={() => setMenuOpen(false)} aria-label="Fermer le menu" tabIndex={-1} />
@@ -150,10 +147,11 @@ export default function Layout() {
         <header className="topbar">
           <button ref={burgerRef} type="button" className="icon-btn burger" onClick={() => setMenuOpen(true)}
             aria-label="Ouvrir le menu" aria-controls="app-menu" aria-expanded={menuOpen}><Icon name="menu" /></button>
+          <Brand tagline={false} className="topbar-brand" />
           {isStaff && (
             <form className="search" role="search" onSubmit={(e) => { e.preventDefault(); navigate(`/produits?q=${encodeURIComponent(q)}`) }}>
               <Icon name="search" />
-              <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Rechercher un produit (nom, SKU)…" aria-label="Rechercher un produit" />
+              <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Rechercher un produit (nom ou référence)…" aria-label="Rechercher un produit" />
             </form>
           )}
           <div className="topbar-actions">
@@ -162,8 +160,17 @@ export default function Layout() {
             <Link to="/profil" aria-label="Profil" className="topbar-avatar"><Avatar user={user} size={38} /></Link>
           </div>
         </header>
-        <main className="content" ref={contentRef}><Outlet /></main>
+        <main id="contenu" className="content" ref={contentRef} tabIndex={-1}><Suspense fallback={<Skeleton />}><Outlet /></Suspense></main>
       </div>
+      {bar && (
+        <nav className="phone-bar" aria-label="Accès rapide">
+          {bar.map((it) => (
+            <NavLink key={it.path} to={it.path} end={it.path === '/'} className={({ isActive }) => `${isActive && !it.main ? 'is-active' : ''} ${it.main ? 'is-main' : ''}`}>
+              <span><Icon name={it.icon} size={21} />{it.path === '/notifications' && unread > 0 && <i className="dot-unread" />}</span>{it.label}
+            </NavLink>))}
+          <button type="button" onClick={() => setMenuOpen(true)} aria-controls="app-menu" aria-expanded={menuOpen}>
+            <span><Icon name="menu" size={21} />{socialTodo > 0 && <i className="dot-unread" />}</span>Menu</button>
+        </nav>)}
     </div>
   )
 }

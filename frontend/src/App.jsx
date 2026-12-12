@@ -1,36 +1,38 @@
 import { lazy, Suspense } from 'react'
 import { Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom'
 import { useAuth } from './context/AuthContext'
-import Layout from './components/layout/AppLayout'
 import { Spinner } from './components/ui'
 import Login from './features/auth/Login'
 import Register from './features/auth/Register'
 import ForgotPassword from './features/auth/ForgotPassword'
 import ResetPassword from './features/auth/ResetPassword'
-import Dashboard from './features/dashboard/Dashboard'
-import Products from './features/stock/Products'
-import ProductDetail from './features/stock/ProductDetail'
-import Categories from './features/stock/Categories'
-import Suppliers from './features/stock/Suppliers'
-import Movements from './features/stock/Movements'
-import Sales from './features/sales/Sales'
-import SaleDetail from './features/sales/SaleDetail'
-import Purchases from './features/sales/Purchases'
-import Customers from './features/sales/Customers'
-import TryOn from './features/tryon/TryOn'
-import SocialAccounts from './features/social/SocialAccounts'
-import Publications from './features/social/Publications'
-import Calendar from './features/social/Calendar'
-import SocialHub from './features/social/SocialHub'
-import Stats from './features/dashboard/Stats'
-import Notifications from './features/account/Notifications'
-import Settings from './features/account/Settings'
-import Profile from './features/account/Profile'
 import NotFound from './features/public/NotFound'
-import AdminDashboard from './features/admin/AdminDashboard'
-import AdminUsers from './features/admin/AdminUsers'
-import AdminSettings from './features/admin/AdminSettings'
+// Pages of the app load on demand: a visitor of the homepage never downloads them
+const Dashboard = lazy(() => import('./features/dashboard/Dashboard'))
+const Products = lazy(() => import('./features/stock/Products'))
+const ProductDetail = lazy(() => import('./features/stock/ProductDetail'))
+const Categories = lazy(() => import('./features/stock/Categories'))
+const Suppliers = lazy(() => import('./features/stock/Suppliers'))
+const Movements = lazy(() => import('./features/stock/Movements'))
+const Sales = lazy(() => import('./features/sales/Sales'))
+const SaleDetail = lazy(() => import('./features/sales/SaleDetail'))
+const Purchases = lazy(() => import('./features/sales/Purchases'))
+const Customers = lazy(() => import('./features/sales/Customers'))
+const TryOn = lazy(() => import('./features/tryon/TryOn'))
+const SocialAccounts = lazy(() => import('./features/social/SocialAccounts'))
+const Publications = lazy(() => import('./features/social/Publications'))
+const Calendar = lazy(() => import('./features/social/Calendar'))
+const SocialHub = lazy(() => import('./features/social/SocialHub'))
+const Stats = lazy(() => import('./features/dashboard/Stats'))
+const Notifications = lazy(() => import('./features/account/Notifications'))
+const Settings = lazy(() => import('./features/account/Settings'))
+const Profile = lazy(() => import('./features/account/Profile'))
+const AdminDashboard = lazy(() => import('./features/admin/AdminDashboard'))
+const AdminUsers = lazy(() => import('./features/admin/AdminUsers'))
+const AdminSettings = lazy(() => import('./features/admin/AdminSettings'))
+const Layout = lazy(() => import('./components/layout/AppLayout'))
 const Landing = lazy(() => import('./features/public/Landing'))
+const Legal = lazy(() => import('./features/public/Legal'))
 const Studio = lazy(() => import('./features/studio/Studio'))
 const StudioEditor = lazy(() => import('./features/studio/StudioEditor'))
 const lazyEl = (el) => <Suspense fallback={<Spinner />}>{el}</Suspense>
@@ -60,6 +62,8 @@ export default function App() {
         <Route path="/mot-de-passe-oublie" element={<ForgotPassword />} />
         <Route path="/reinitialiser-mot-de-passe" element={<ResetPassword />} />
         <Route path="/" element={<Suspense fallback={<Spinner />}><Landing /></Suspense>} />
+        <Route path="/confidentialite" element={lazyEl(<Legal key="c" page="confidentialite" />)} />
+        <Route path="/conditions" element={lazyEl(<Legal key="t" page="conditions" />)} />
         <Route path="*" element={<Navigate to="/connexion" replace />} />
       </Routes>
     )
@@ -74,7 +78,9 @@ export default function App() {
       <Route path="/connexion" element={<Navigate to="/" replace />} />
       <Route path="/inscription" element={<Navigate to="/" replace />} />
       <Route path="/decouvrir" element={<Suspense fallback={<Spinner />}><Landing /></Suspense>} />
-      <Route element={<Layout />}>
+      <Route path="/confidentialite" element={lazyEl(<Legal key="c" page="confidentialite" />)} />
+      <Route path="/conditions" element={lazyEl(<Legal key="t" page="conditions" />)} />
+      <Route element={lazyEl(<Layout />)}>
         <Route index element={user.role === 'admin' ? <Navigate to="/admin" replace /> : <Dashboard />} />
         <Route path="produits" element={g(MS, <Products />)} />
         <Route path="produits/:id" element={g(MS, <ProductDetail />)} />

@@ -6,8 +6,7 @@ import CompareSlider from '../../components/ui/CompareSlider'
 import ShareDialog from './ShareDialog'
 import FormatFrame from './FormatFrame'
 import { FILLS, FORMATS, STAGES, ratioOf, sourceRatioOf, stageIndex } from './format'
-import { AuthImage, Confirm, EMPTY, Empty, Field, Modal, PageHead, Pagination, Spinner, StatusBadge, fmtDate, useAuthBlob, useFetch } from '../../components/ui'
-import { useAuth } from '../../context/AuthContext'
+import { AuthImage, Confirm, EMPTY, Empty, ErrorState, Field, Modal, ModalCancel, PageHead, Pagination, SearchInput, Spinner, StatusBadge, fmtDate, useAuthBlob, useFetch } from '../../components/ui'
 import { useToast } from '../../context/ToastContext'
 
 const CATEGORIES = { auto: 'Automatique', tops: 'Haut', bottoms: 'Bas', 'one-pieces': 'Robe / ensemble' }
@@ -27,6 +26,25 @@ function useNow(active) {
 }
 const elapsedOf = (g, now) => Math.max(0, Math.round((now - new Date(g.created_at).getTime()) / 1000))
 
+const Tips = ({ limits }) => (
+  <ul className="tryon-tips">
+    <li><Icon name="check" />Personne seule, de face</li>
+    <li><Icon name="check" />Corps visible au moins jusqu'aux hanches</li>
+    <li><Icon name="check" />Bonne lumière, fond simple</li>
+    <li className="is-dont"><Icon name="x" />Pas de bras croisés devant le vêtement</li>
+    {limits && <li className="muted">JPG, PNG ou WebP, 256 px minimum, 8 Mo maximum</li>}
+  </ul>)
+
+/** Empty preview: a garment on its way to a silhouette (decorative). */
+const TryOnArt = () => (
+  <svg className="tryon-art" viewBox="0 0 240 300" aria-hidden="true">
+    <path d="M60 300V128a60 60 0 0 1 120 0v172Z" className="a-arch" />
+    <circle cx="120" cy="112" r="17" className="a-line" />
+    <path d="M120 129c-19 4-29 13-31 27l-7 46M120 129c19 4 29 13 31 27l7 46M98 152l6 42-18 78h68l-18-78 6-42" className="a-line" />
+    <path d="M104 148c10 7 22 7 32 0l4 45 17 72H83l17-72Z" className="a-dress" />
+    <path d="M199 58l4 11 11 4-11 4-4 11-4-11-11-4 11-4ZM45 84l3 8 8 3-8 3-3 8-3-8-8-3 8-3Z" className="a-star" />
+  </svg>)
+
 function PersonUpload({ onDone, onClose }) {
   const notify = useToast()
   const [f, setF] = useState({ photo: null, label: '', consent: false })
@@ -38,18 +56,12 @@ function PersonUpload({ onDone, onClose }) {
     try { const { data } = await api.post('/tryon/personal', toFormData(f)); notify('Photo importée.'); onDone(data) } catch (err) { notify(errorMessage(err), 'error') } finally { setBusy(false) }
   }
   return (
-    <Modal title="Importer une photo de personne" onClose={onClose} footer={<><button className="btn btn-outline" onClick={onClose}>Annuler</button><button className="btn btn-primary" form="pu" disabled={busy || !f.consent || !f.photo}>{busy ? 'Import…' : 'Importer'}</button></>}>
+    <Modal title="Importer une photo" onClose={onClose} footer={<><ModalCancel /><button className="btn btn-primary" form="pu" disabled={busy || !f.consent || !f.photo}>{busy ? 'Import…' : 'Importer'}</button></>}>
       <form id="pu" onSubmit={submit}>
         <div className="tryon-upload">
           <label className="upload-zone tryon-upload-drop">{preview ? <img src={preview} alt="" /> : <><Icon name="upload" /><span>Choisir une photo</span></>}
             <input type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => setF({ ...f, photo: e.target.files[0] || null })} /></label>
-          <ul className="tryon-tips">
-            <li><Icon name="check" />Personne seule, de face</li>
-            <li><Icon name="check" />Corps visible (au moins jusqu'aux hanches)</li>
-            <li><Icon name="check" />Bonne lumière, fond simple</li>
-            <li className="is-dont"><Icon name="x" />Pas de bras croisés devant le vêtement</li>
-            <li className="muted">JPG, PNG ou WEBP · min. 256 px · 8 Mo max</li>
-          </ul>
+          <Tips limits />
         </div>
         <Field label="Libellé (optionnel)"><input className="input" value={f.label} onChange={(e) => setF({ ...f, label: e.target.value })} placeholder="Ex : Mannequin Salma" /></Field>
         <label className="checkbox consent"><input type="checkbox" checked={f.consent} onChange={(e) => setF({ ...f, consent: e.target.checked })} />
@@ -87,12 +99,12 @@ function Progress({ g, now }) {
         <li key={k} className={`gen-step ${i < idx ? 'is-done' : ''} ${i === idx ? 'is-active' : ''}`} aria-current={i === idx ? 'step' : undefined}>
           <span className="gen-step-dot"><Icon name="check" /></span>{l}</li>))}
     </ol>
-    {g.status === 'pending' && elapsed > 45 && <span className="field-hint">Toujours en attente : le traitement des tâches (<code>queue:work</code>) doit être actif sur le serveur.</span>}
+    {g.status === 'pending' && elapsed > 45 && <span className="field-hint">C'est plus long que d'habitude. Vous pouvez quitter cette page : l'image apparaîtra dans votre historique. Si rien n'arrive, prévenez l'administrateur.</span>}
   </>
 }
 
 /** Result of the generation the user is following. Shows only what the AI service returned. */
-function ResultPanel({ g, now, person, garmentSrc, garmentName, onOpen, onRetry, onShare, onDownload, onReformat, panelRef }) {
+function ResultPanel({ g, now, person, garmentSrc, garmentName, onOpen, onRetry, onShare, onDownload, onReformat, onReset, idle, panelRef }) {
   const running = g && ACTIVE.includes(g.status)
   const done = g?.status === 'completed' && g.result_url
   const failed = g?.status === 'failed'
@@ -124,8 +136,8 @@ function ResultPanel({ g, now, person, garmentSrc, garmentName, onOpen, onRetry,
   </>
 
   return (
-    <section className="card tryon-result-card" ref={panelRef} aria-live="polite" style={{ marginBottom: 12 }}>
-      <div className="card-title"><div><h2>Résultat</h2><p>Affiché uniquement lorsqu'il est renvoyé par le service IA.</p></div>{g && <StatusBadge status={g.status} />}</div>
+    <section className="card tryon-result-card" ref={panelRef} aria-live="polite">
+      <div className="card-title"><h2>{g ? 'Résultat' : 'Aperçu'}</h2>{onReset ? <button type="button" className="btn btn-sm btn-ghost" onClick={onReset}><Icon name="plus" />Nouvel essayage</button> : g && <StatusBadge status={g.status} />}</div>
       <div className="tryon-result">
         {done ? (
           <div className="result-media">
@@ -148,14 +160,8 @@ function ResultPanel({ g, now, person, garmentSrc, garmentName, onOpen, onRetry,
               </span>
             </> : !g.is_demo && <span className="field-hint">Ancienne génération : relancez-la pour changer de format.</span>}
           </div>
-        ) : (
+        ) : !g ? <div className="tryon-idle">{idle}</div> : (
           <div className={`tryon-result-frame ${failed ? 'is-failed' : ''} ${running ? 'is-running' : ''}`}>
-            {!g && <>
-              <img className="tryon-empty-img" src="/assets/photos/tryon-sample-person-marrakech.jpg" alt="" />
-              <Icon name="sparkles" size={30} />
-              <strong>Aucun résultat pour l'instant</strong>
-              <span className="muted">Choisissez une personne et un vêtement, puis lancez l'essayage : l'image générée s'affichera ici.</span>
-            </>}
             {running && <Progress g={g} now={now} />}
             {failed && <>
               <Icon name="alert" size={30} />
@@ -166,20 +172,19 @@ function ResultPanel({ g, now, person, garmentSrc, garmentName, onOpen, onRetry,
           </div>
         )}
         <div className="tryon-result-info">
-          <span className="muted" style={{ fontSize: '.8rem' }}>{g ? 'Entrées de cette génération' : 'Sélection actuelle'}</span>
           <div className="tryon-inputs">
             <span>{person ? <AuthImage src={person.url} alt="Photo de la personne" /> : <Icon name="person" />}</span>
             <span>{garmentSrc ? <img src={garmentSrc} alt={garmentName || 'Vêtement'} /> : <Icon name="hanger" />}</span>
           </div>
           <dl className="dl">
-            <dt>Vêtement</dt><dd>{g ? (g.product?.name || 'Image importée') : (garmentName || EMPTY)}</dd>
+            <dt>Vêtement</dt><dd>{g ? (g.product?.name || 'Image importée') : (garmentName || 'À choisir')}</dd>{!g && <><dt>Personne</dt><dd>{person ? person.label || 'Photo choisie' : 'À choisir'}</dd></>}
             {g && <><dt>Qualité</dt><dd>{qualityLabel(g.quality)}</dd><dt>Format</dt><dd>{formatLabel(canReformat ? cur.format : g.format)}</dd><dt>Lancée</dt><dd>{fmtDate(g.created_at, true)}</dd></>}
           </dl>
           {done && !g.is_demo && (
-            <div className="row" style={{ gap: 8, marginTop: 'auto' }}>
-              <button className="btn btn-outline" onClick={() => onDownload(g, canReformat ? cur : null)}><Icon name="download" />Télécharger</button>
-              <button className="btn btn-outline" onClick={() => onShare(g)}><Icon name="send" />Partager</button>
-              <Link className="btn btn-accent" to={`/reseaux-sociaux/studio?generation=${g.id}`}><Icon name="studio" />Créer un visuel</Link>
+            <div className="row tryon-actions">
+              <button type="button" className="btn btn-primary" onClick={() => onShare(g)}><Icon name="send" />Partager</button>
+              <Link className="btn btn-outline" to={`/reseaux-sociaux/studio?generation=${g.id}`}><Icon name="studio" />Créer un visuel</Link>
+              <button type="button" className="btn btn-outline" onClick={() => onDownload(g, canReformat ? cur : null)}><Icon name="download" />Télécharger</button>
             </div>)}
           {done && g.is_demo && <span className="badge badge-warning">Ancien aperçu (sans IA), non publiable</span>}
         </div>
@@ -204,8 +209,8 @@ function GenCard({ g, now, index, current, onRetry, onRemove, onShare, onFollow 
         {g.error_message && <span className="field-error">{g.error_message}</span>}
         <span className="muted">{fmtDate(g.created_at, true)}</span>
         <div className="row" style={{ gap: 6 }}>
-          {g.result_url && !g.is_demo && <button className="btn btn-sm btn-primary" onClick={() => onShare(g)} title="Partager"><Icon name="send" />Partager</button>}
-          {g.result_url && !g.is_demo && <Link className="btn btn-sm btn-secondary" to={`/reseaux-sociaux/studio?generation=${g.id}`} title="Créer un post, une story ou un carrousel avec ce résultat"><Icon name="studio" />Créer un visuel</Link>}
+          {g.result_url && !g.is_demo && <button type="button" className="btn btn-sm btn-secondary" onClick={() => onShare(g)} title="Partager"><Icon name="send" />Partager</button>}
+          {g.result_url && !g.is_demo && <Link className="btn btn-sm btn-outline" to={`/reseaux-sociaux/studio?generation=${g.id}`} title="Créer un post, une story ou un carrousel avec ce résultat"><Icon name="studio" />Créer un visuel</Link>}
           {['completed', 'failed'].includes(g.status) && g.personal_image_id && <button className="icon-btn" onClick={() => onRetry(g)} title="Relancer une génération IA" aria-label="Relancer"><Icon name="refresh" size={16} /></button>}
           {!ACTIVE.includes(g.status) && <button className="icon-btn" onClick={() => onRemove(g)} title="Supprimer" aria-label="Supprimer"><Icon name="trash" size={16} /></button>}
         </div>
@@ -216,7 +221,6 @@ function GenCard({ g, now, index, current, onRetry, onRemove, onShare, onFollow 
 
 export default function TryOn() {
   const notify = useToast()
-  const { user } = useAuth()
   const [params] = useSearchParams()
   const { data: config, reload: reloadConfig } = useFetch('/tryon/config')
   const persons = useFetch('/tryon/personal')
@@ -280,8 +284,8 @@ export default function TryOn() {
       const body = { ...sel, product_id: sel.garment ? null : sel.product_id }
       if (!body.garment) delete body.garment
       const { data } = await api.post('/tryon/generations', toFormData(body))
-      setFollowed(data)
-      notify('Génération IA lancée.'); setPage(1); gens.reload(); reloadConfig()
+      follow(data)
+      notify('Essayage lancé : le résultat s\'affichera ici.'); setPage(1); gens.reload(); reloadConfig()
     } catch (e) { notify(errorMessage(e), 'error') } finally { setBusy(false) }
   }
   const retry = async (g) => {
@@ -317,97 +321,84 @@ export default function TryOn() {
 
   return (
     <>
-      <PageHead title="Essayage virtuel IA" eyebrow={<><Icon name="sparkles" size={12} />Création IA</>} subtitle="Portez un vêtement de votre stock sur une vraie photo.">
-        {config?.configured && <span className="badge badge-success badge-dot">{config.provider_label}</span>}
-      </PageHead>
+      <PageHead title="Essayage virtuel" subtitle="Faites porter une pièce de votre stock à une personne en photo, puis publiez le résultat." />
 
       {config && !config.configured && (
-        <div className="alert alert-warning" style={{ marginBottom: 16 }}><Icon name="lock" />
-          <div><strong>Essayage IA non activé sur ce serveur.</strong> Aucune image n'est simulée : la génération sera disponible dès qu'un fournisseur IA sera configuré.
-            {user.role === 'merchant' && config.missing?.length > 0 && <> Variable(s) manquante(s) côté serveur : {config.missing.map((m) => <code key={m} style={{ marginRight: 6 }}>{m}</code>)}</>}
-          </div></div>
+        <div className="alert alert-warning page-alert"><Icon name="lock" />
+          <div><strong>L'essayage IA n'est pas encore activé sur votre LOOKIA.</strong> Contactez l'administrateur de la plateforme pour l'activer. Vous pouvez déjà importer vos photos et préparer votre sélection.</div></div>
       )}
 
-      <div className="tryon-steps">
-        {/* 1. Person */}
-        <section className="card">
-          <div className="card-title"><h2><span className="step-n">1</span>Photo de la personne</h2><button className="btn btn-sm btn-outline" onClick={() => setUpload(true)}><Icon name="upload" />Importer</button></div>
-          <div className="tryon-person" style={{ marginBottom: 12 }}>
-            {selectedPerson ? <AuthImage src={selectedPerson.url} alt={selectedPerson.label || 'Photo sélectionnée'} />
-              : <div className="gen-state"><Icon name="person" size={30} /><span>{persons.data?.length ? 'Sélectionnez une photo ci-dessous' : 'Importez une première photo'}</span></div>}
-          </div>
-          <div className="pick-grid">
-            {(persons.data || []).map((p) => (
-              <div key={p.id} role="button" tabIndex={0} aria-pressed={sel.personal_image_id === p.id} aria-label={p.label || 'Photo de personne'} className={`pick ${sel.personal_image_id === p.id ? 'is-selected' : ''}`}
-                onClick={() => setSel({ ...sel, personal_image_id: p.id })} onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), setSel({ ...sel, personal_image_id: p.id }))}>
-                <AuthImage src={p.url} alt={p.label || ''} />{p.label && <span className="pick-label">{p.label}</span>}
-                <button className="pick-del" onClick={(e) => { e.stopPropagation(); setDelPerson(p) }} aria-label="Supprimer la photo"><Icon name="x" size={12} /></button>
-              </div>))}
-            <button className="pick pick-add" onClick={() => setUpload(true)}><Icon name="plus" /><span>Importer</span></button>
-          </div>
-          <ul className="tryon-tips" style={{ marginTop: 12 }}>
-            <li><Icon name="check" />Personne seule, de face</li>
-            <li><Icon name="check" />Corps visible (au moins jusqu'aux hanches)</li>
-            <li><Icon name="check" />Bonne lumière, fond simple</li>
-            <li className="is-dont"><Icon name="x" />Pas de bras croisés devant le vêtement</li>
-          </ul>
-        </section>
-
-        {/* 2. Garment */}
-        <section className="card">
-          <div className="card-title"><h2><span className="step-n">2</span>Vêtement</h2></div>
-          {withPhotos.length > 6 && <input className="input" type="search" aria-label="Rechercher un produit" style={{ marginBottom: 10 }} placeholder="Rechercher un produit…" value={q} onChange={(e) => setQ(e.target.value)} />}
-          {!productsRes.data ? <Spinner /> : withPhotos.length ? <div className="pick-grid">{shown.map((p) => (
-            <button key={p.id} className={`pick ${String(sel.product_id) === String(p.id) && !sel.garment ? 'is-selected' : ''}`} onClick={() => setSel({ ...sel, product_id: p.id, garment: null })} aria-pressed={String(sel.product_id) === String(p.id) && !sel.garment}>
-              <img src={p.image_url} alt="" /><span className="pick-label">{p.name}</span></button>))}</div>
-            : <p className="muted" style={{ fontSize: '.85rem' }}>Aucun produit avec photo. <Link to="/produits">Ajoutez une photo à un produit</Link> ou importez une image.</p>}
-          <label className="upload-zone" style={{ marginTop: 10 }}><Icon name="upload" />{sel.garment ? sel.garment.name : 'ou importer une photo de vêtement (à plat ou porté)'}
-            <small>JPG, PNG ou WEBP · min. 256 px · 8 Mo max</small>
-            <input type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => setSel({ ...sel, garment: e.target.files[0] || null })} /></label>
-          <Field label="Catégorie du vêtement" hint="« Automatique » : déduite du produit. Précisez-la si le résultat n'est pas correct." className="" >
-            <select className="select" style={{ marginTop: 2 }} value={sel.category} onChange={(e) => setSel({ ...sel, category: e.target.value })}>
-              {Object.entries(CATEGORIES).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
-          </Field>
-        </section>
-
-        {/* 3. Options */}
-        <section className="card">
-          <div className="card-title"><h2><span className="step-n">3</span>Options</h2></div>
-          <fieldset style={{ border: 0, margin: '0 0 16px', padding: 0 }}>
-            <legend className="field-hint" style={{ padding: '0 0 8px', fontWeight: 500, color: 'var(--text-2)', fontSize: '.8rem' }}>Qualité</legend>
-            <div className="options" role="radiogroup" aria-label="Qualité">
-              {Object.entries(QUALITIES).map(([k, [l, hint]]) => (
-                <button key={k} type="button" role="radio" aria-checked={sel.quality === k} className={`option ${sel.quality === k ? 'is-active' : ''}`} onClick={() => setSel({ ...sel, quality: k })}>
-                  <span className="option-radio" /><span><strong>{l}</strong><small>{hint}</small></span></button>))}
+      <div className="tryon">
+        <div className="tryon-steps">
+          {/* 1. Person */}
+          <section className="card">
+            <div className="card-title"><h2><span className="step-n">1</span>La personne</h2></div>
+            <div className="pick-grid">
+              <button type="button" className="pick pick-add" onClick={() => setUpload(true)}><Icon name="upload" /><span>Importer une photo</span></button>
+              {(persons.data || []).map((p) => (
+                <div key={p.id} role="button" tabIndex={0} aria-pressed={sel.personal_image_id === p.id} aria-label={p.label || 'Photo de personne'} className={`pick ${sel.personal_image_id === p.id ? 'is-selected' : ''}`}
+                  onClick={() => setSel({ ...sel, personal_image_id: p.id })} onKeyDown={(e) => e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), setSel({ ...sel, personal_image_id: p.id }))}>
+                  <AuthImage src={p.url} alt={p.label || ''} />{p.label && <span className="pick-label">{p.label}</span>}
+                  <button type="button" className="pick-del" onClick={(e) => { e.stopPropagation(); setDelPerson(p) }} aria-label={`Supprimer la photo ${p.label || ''}`}><Icon name="x" size={14} /></button>
+                </div>))}
             </div>
-          </fieldset>
-          <fieldset style={{ border: 0, margin: '0 0 16px', padding: 0 }}>
-            <legend className="field-hint" style={{ padding: '0 0 8px', fontWeight: 500, color: 'var(--text-2)', fontSize: '.8rem' }}>Format de sortie</legend>
-            <div className="fmt-stage" aria-label={`Aperçu du format ${formatLabel(sel.format)}`}>
-              <FormatFrame src={selectedPersonUrl} format={sel.format} fill={sel.fill} alt="" placeholder={<Icon name="person" size={28} />}>
-                <span className="fmt-stage-label">{FORMATS[sel.format].size}</span>
-              </FormatFrame>
-            </div>
-            <FormatPicker format={sel.format} fill={sel.fill} onChange={(patch) => setSel({ ...sel, ...patch })} />
-            <span className="field-hint" style={{ display: 'block', marginTop: 6 }}>La personne n'est jamais recadrée. Le format reste modifiable après la génération, sans la relancer.</span>
-          </fieldset>
-          <p className="field-hint" style={{ display: 'flex', gap: 6, alignItems: 'flex-start', marginBottom: 12 }}><Icon name="lock" size={14} />Le consentement de la personne est confirmé lors de l'import de sa photo.</p>
-          <button className="btn btn-primary btn-lg btn-block" disabled={!canGenerate} onClick={generate}><Icon name="sparkles" />{busy ? 'Envoi…' : !config ? 'Chargement…' : ready ? 'Générer l\'essayage' : 'Essayage IA indisponible'}</button>
-          <p className="field-hint" style={{ textAlign: 'center', marginTop: 8 }}>
-            {!ready ? '' : !sel.personal_image_id ? 'Sélectionnez une photo de personne.' : !(sel.product_id || sel.garment) ? 'Sélectionnez un vêtement.' : 'Prêt : la photo et le vêtement seront envoyés au service IA.'}
-          </p>
-          {config && <p className="muted" style={{ fontSize: '.78rem', textAlign: 'center' }}>{config.used_today} / {config.daily_limit} générations aujourd'hui</p>}
-          <p className="muted" style={{ fontSize: '.74rem', marginTop: 8 }}>Image générée par IA : le rendu dépend des photos fournies ; la reproduction exacte du visage, des motifs ou des logos n'est pas garantie.</p>
-        </section>
+            <details className="more"><summary>Quelle photo donne le meilleur résultat ?</summary><Tips /></details>
+          </section>
+
+          {/* 2. Garment */}
+          <section className="card">
+            <div className="card-title"><h2><span className="step-n">2</span>Le vêtement</h2>
+              {withPhotos.length > 6 && <SearchInput value={q} onChange={setQ} delay={0} placeholder="Rechercher un produit…" />}</div>
+            {!productsRes.data ? (productsRes.error ? <ErrorState error={productsRes.error} onRetry={productsRes.reload} /> : <Spinner />) : <div className="pick-grid pick-scroll">
+              <label className={`pick pick-add ${sel.garment ? 'is-selected' : ''}`}>{garmentPreview ? <img src={garmentPreview} alt="Vêtement importé" /> : <Icon name="upload" />}<span className={sel.garment ? 'pick-label' : ''}>{sel.garment ? sel.garment.name : 'Autre photo'}</span>
+                <input type="file" className="sr-only" accept="image/jpeg,image/png,image/webp" onChange={(e) => { const garment = e.target.files[0]; if (garment) setSel({ ...sel, garment }) }} /></label>
+              {shown.map((p) => { const on = String(sel.product_id) === String(p.id) && !sel.garment; return (
+                <button type="button" key={p.id} className={`pick ${on ? 'is-selected' : ''}`} onClick={() => setSel({ ...sel, product_id: p.id, garment: null })} aria-pressed={on}>
+                  <img src={p.image_url} alt="" loading="lazy" /><span className="pick-label">{p.name}</span></button>) })}
+            </div>}
+            {productsRes.data && !withPhotos.length && <p className="field-hint">Aucun produit n'a encore de photo. <Link to="/produits">Ajoutez-en une dans votre catalogue</Link> ou importez une image.</p>}
+            {q && withPhotos.length > 0 && !shown.length && <p className="field-hint">Aucun produit ne correspond à « {q} ».</p>}
+            <Field label="Type de pièce" hint="« Automatique » se base sur la fiche produit. Précisez-le si le résultat n'est pas bon." className="tryon-cat">
+              <select className="select" value={sel.category} onChange={(e) => setSel({ ...sel, category: e.target.value })}>
+                {Object.entries(CATEGORIES).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+            </Field>
+          </section>
+
+          {/* 3. Options */}
+          <section className="card">
+            <div className="card-title"><h2><span className="step-n">3</span>Le rendu</h2></div>
+            <Field label="Qualité">
+              <div className="options options-3" role="radiogroup" aria-label="Qualité">
+                {Object.entries(QUALITIES).map(([k, [l, hint]]) => (
+                  <button key={k} type="button" role="radio" aria-checked={sel.quality === k} className={`option ${sel.quality === k ? 'is-active' : ''}`} onClick={() => setSel({ ...sel, quality: k })}>
+                    <span className="option-radio" /><span><strong>{l}</strong><small>{hint}</small></span></button>))}
+              </div>
+            </Field>
+            <Field label="Format de l'image" hint="La personne n'est jamais recadrée. Vous pourrez changer de format après coup, sans relancer l'IA.">
+              <FormatPicker format={sel.format} fill={sel.fill} onChange={(patch) => setSel({ ...sel, ...patch })} />
+            </Field>
+          </section>
+        </div>
+
+        <div className="tryon-side">
+          <ResultPanel g={current} now={now} person={currentPerson} garmentSrc={currentGarment}
+            garmentName={current ? null : (sel.garment?.name || selectedProduct?.name)}
+            onOpen={setPreview} onRetry={retry} onShare={setShare} onDownload={download} onReformat={reformat} panelRef={panelRef}
+            onReset={followed && !ACTIVE.includes(current?.status) ? () => setFollowed(null) : null}
+            idle={<FormatFrame src={selectedPersonUrl} format={sel.format} fill={sel.fill} alt="Photo de la personne choisie" placeholder={<TryOnArt />}>
+              {selectedPersonUrl && <span className="fmt-stage-label">{FORMATS[sel.format].label} · {FORMATS[sel.format].size}</span>}</FormatFrame>} />
+          <div className="tryon-launch">
+            <button type="button" className="btn btn-primary btn-lg btn-block" disabled={!canGenerate} onClick={generate}><Icon name="sparkles" />{busy ? 'Envoi…' : !config ? 'Chargement…' : ready ? 'Générer l\'essayage' : 'Essayage IA indisponible'}</button>
+            <p className="field-hint">{!ready ? '' : !sel.personal_image_id ? 'Choisissez d\'abord une personne.' : !(sel.product_id || sel.garment) ? 'Choisissez maintenant un vêtement.' : 'La photo et le vêtement seront envoyés au service IA.'}
+              {config && <> {Math.max(0, config.daily_limit - config.used_today)} essayages restants aujourd'hui.</>}</p>
+          </div>
+          <p className="field-hint tryon-note"><Icon name="info" size={14} />Image créée par IA : le visage, les motifs et les logos peuvent légèrement varier.</p>
+        </div>
       </div>
 
-      <ResultPanel g={current} now={now} person={currentPerson} garmentSrc={currentGarment}
-        garmentName={current ? null : (sel.garment?.name || selectedProduct?.name)}
-        onOpen={setPreview} onRetry={retry} onShare={setShare} onDownload={download} onReformat={reformat} panelRef={panelRef} />
-
       <section className="card">
-        <div className="card-title"><div><h2>Mes images générées</h2><p>Historique, téléchargement et relance</p></div><button className="btn btn-sm btn-outline" onClick={gens.reload}><Icon name="refresh" />Actualiser</button></div>
-        {!gens.data ? <Spinner /> : !list.length ? <Empty icon="sparkles" title="Aucune génération">Sélectionnez une personne et un vêtement pour créer votre premier essayage IA.</Empty> : <>
+        <div className="card-title"><div><h2>Mes essayages</h2><p>Touchez une image pour changer son format ou la comparer à la photo d'origine.</p></div></div>
+        {!gens.data ? (gens.error ? <ErrorState error={gens.error} onRetry={gens.reload} /> : <Spinner />) : !list.length ? <Empty icon="sparkles" title="Aucun essayage pour l'instant">Choisissez une personne et un vêtement ci-dessus pour créer votre premier look.</Empty> : <>
           <div className="gallery">{list.map((g, i) => <GenCard key={g.id} g={g} index={i} now={now} current={current?.id === g.id} onRetry={retry} onRemove={setDelGen} onShare={setShare} onFollow={follow} />)}</div>
           <Pagination meta={gens.data} onPage={setPage} />
         </>}
@@ -415,9 +406,9 @@ export default function TryOn() {
 
       {upload && <PersonUpload onClose={() => setUpload(false)} onDone={(p) => { setUpload(false); persons.reload(); setSel({ ...sel, personal_image_id: p.id }) }} />}
       {preview && <Modal title={preview.product?.name || 'Image générée'} size="lg" onClose={() => setPreview(null)} footer={<>
-        <button className="btn btn-outline" onClick={() => setDelGen(preview)}><Icon name="trash" />Supprimer</button>
+        <button type="button" className="btn btn-ghost-danger" onClick={() => setDelGen(preview)}><Icon name="trash" />Supprimer</button>
         <button className="btn btn-outline" onClick={() => download(preview)}><Icon name="download" />Télécharger</button>
-        {!preview.is_demo && <Link className="btn btn-secondary" to={`/reseaux-sociaux/studio?generation=${preview.id}`}><Icon name="studio" />Créer un visuel</Link>}
+        {!preview.is_demo && <Link className="btn btn-outline" to={`/reseaux-sociaux/studio?generation=${preview.id}`}><Icon name="studio" />Créer un visuel</Link>}
         {!preview.is_demo && <button className="btn btn-primary" onClick={() => { setShare(preview); setPreview(null) }}><Icon name="send" />Partager</button>}</>}>
         <img src={preview.result_url} alt="" style={{ width: '100%', borderRadius: 12 }} />
         <p className="muted" style={{ fontSize: '.8rem', marginTop: 8 }}>{preview.is_demo ? 'Ancien aperçu créé sans IA (montage), non publiable.' : `Généré par IA (${preview.provider}) le ${fmtDate(preview.completed_at, true)} · format ${formatLabel(preview.format)}.`}</p>
