@@ -448,6 +448,20 @@ class IntegrationsTest extends TestCase
         $this->getJson('/api/social/oauth/myspace/redirect')->assertNotFound();
     }
 
+    public function test_facebook_only_login_does_not_ask_for_instagram_permissions(): void
+    {
+        config(['services.meta.app_id' => 'app', 'services.meta.app_secret' => 'sec', 'services.meta.instagram' => true]);
+        $scope = function () {
+            parse_str(parse_url($this->getJson('/api/social/oauth/facebook/redirect')->assertOk()->json('url'), PHP_URL_QUERY), $q);
+
+            return $q['scope'];
+        };
+        $this->assertStringContainsString('instagram_content_publish', $scope());
+
+        config(['services.meta.instagram' => false]);
+        $this->assertSame('pages_show_list,pages_read_engagement,pages_manage_posts,business_management', $scope());
+    }
+
     public function test_facebook_oauth_connects_pages_and_linked_instagram_and_state_is_single_use(): void
     {
         config(['services.meta.app_id' => 'app', 'services.meta.app_secret' => 'sec']);

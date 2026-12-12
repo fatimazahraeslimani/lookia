@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import Icon from '../../components/ui/Icon'
 import BrandLogo from '../../components/ui/BrandLogo'
-import { Empty, useFetch } from '../../components/ui'
+import { ErrorState, Modal, useFetch } from '../../components/ui'
 import { NAMES, STATUS_LABEL, tabFor } from './social'
 import { DEFAULT_TZ, dayKey, timeInTz, toZonedInput, tzLabel } from './time'
 import { useHub } from './hub'
@@ -43,6 +43,8 @@ export default function Calendar() {
     return m
   }, [data, tz])
 
+  const [day, setDay] = useState(null) // day opened from « +2 autres »
+  const longDay = (k) => new Date(`${k}T12:00:00`).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
   const cells = Array.from({ length: 42 }, (_, i) => { const d = new Date(start); d.setDate(start.getDate() + i); return d })
   const [today] = useState(() => toZonedInput(new Date().toISOString(), tz).slice(0, 10))
   const shift = (n) => setMonth(new Date(month.getFullYear(), month.getMonth() + n, 1))
@@ -65,7 +67,7 @@ export default function Calendar() {
       </div>
       <p className="muted small" style={{ marginBottom: 10 }}>Heures affichées en {tzLabel(tz)}. Cliquez sur un jour pour y programmer une publication.</p>
 
-      {error && !data ? <div className="card"><Empty icon="alert" title="Chargement impossible" action={<button className="btn btn-primary" onClick={reload}>Réessayer</button>}>Vérifiez votre connexion puis réessayez.</Empty></div> : (
+      {error && !data ? <ErrorState error={error} onRetry={reload} /> : (
         <div className="cal-layout">
           <div className={`cal-wrap ${loading ? 'is-loading' : ''}`}>
             <div className="cal" role="grid" aria-label="Calendrier des publications">
@@ -80,7 +82,7 @@ export default function Calendar() {
                       {!past && <button type="button" className="cal-add" onClick={() => create(k)} aria-label={`Programmer une publication le ${d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}`}><Icon name="plus" size={13} /></button>}
                     </div>
                     {(byDay[k] || []).slice(0, 3).map((p) => <Event key={p.id} p={p} tz={tz} onOpen={open} />)}
-                    {(byDay[k] || []).length > 3 && <span className="cal-more">+{byDay[k].length - 3} autre(s)</span>}
+                    {(byDay[k] || []).length > 3 && <button type="button" className="cal-more" onClick={() => setDay(k)}>+{byDay[k].length - 3} autre{byDay[k].length > 4 ? 's' : ''}</button>}
                   </div>)
               })}
             </div>
@@ -89,7 +91,7 @@ export default function Calendar() {
             <div className="cal-agenda">
               {!monthDays.length ? <p className="muted">Aucune publication ce mois-ci.</p> : monthDays.map((k) => (
                 <div key={k} className="cal-agenda-day">
-                  <h3>{new Date(`${k}T12:00:00`).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}</h3>
+                  <h3>{longDay(k)}</h3>
                   {byDay[k].map((p) => <Event key={p.id} p={p} tz={tz} onOpen={open} />)}
                 </div>))}
               <button type="button" className="btn btn-outline" onClick={() => create(today)}><Icon name="calendarplus" />Programmer une publication</button>
@@ -109,6 +111,10 @@ export default function Calendar() {
           </aside>
         </div>
       )}
+      {day && <Modal title={`Publications du ${longDay(day)}`} onClose={() => setDay(null)}
+        footer={day >= today && <button type="button" className="btn btn-primary" onClick={() => { setDay(null); create(day) }}><Icon name="plus" />Programmer ce jour</button>}>
+        <div className="cal-day-list">{(byDay[day] || []).map((p) => <Event key={p.id} p={p} tz={tz} onOpen={(x) => { setDay(null); open(x) }} />)}</div>
+      </Modal>}
     </section>
   )
 }

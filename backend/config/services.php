@@ -42,6 +42,8 @@ return [
         'timeout' => (int) env('TRYON_TIMEOUT', 300),
         'max_input_px' => (int) env('TRYON_MAX_INPUT_PX', 1536),
         'fashn_key' => env('FASHN_API_KEY'),
+        'wearo_key' => env('WEARO_API_KEY'),
+        'wearo_base' => env('WEARO_BASE_URL') ?: 'https://api.wearo.io/functions/v1/tryon-api',
         'fashn_model' => env('FASHN_MODEL') ?: 'tryon-v1.6',
         'fashn_base' => env('FASHN_BASE_URL') ?: 'https://api.fashn.ai/v1',
         // Gratuit : Space Hugging Face yisol/IDM-VTON (quota GPU limité, licence non commerciale)
@@ -85,6 +87,8 @@ return [
         'app_id' => env('META_APP_ID'),
         'app_secret' => env('META_APP_SECRET'),
         'graph_version' => env('META_GRAPH_VERSION', 'v27.0'),
+        // false : Pages Facebook seules (l'application Meta n'a pas les autorisations Instagram)
+        'instagram' => filter_var(env('META_INSTAGRAM', true), FILTER_VALIDATE_BOOL),
     ],
 
     // Instagram API avec connexion Instagram (comptes professionnels sans Page Facebook)

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import api, { errorMessage } from '../../api/client'
 import Icon from '../../components/ui/Icon'
-import { EMPTY, Field, PageHead, Spinner, useFetch } from '../../components/ui'
+import { EMPTY, ErrorState, Field, PageHead, Skeleton, Spinner, useFetch } from '../../components/ui'
 import { useToast } from '../../context/ToastContext'
 
 const NAMES = { facebook: 'Facebook Login (Pages + Instagram lié)', instagram: 'Instagram Login', tiktok: 'TikTok Login Kit + Content Posting' }
@@ -9,11 +9,11 @@ const Ok = ({ ok, children }) => <span className={`badge ${ok ? 'badge-success' 
 
 /** État des intégrations (aucun secret affiché : uniquement les variables à renseigner dans backend/.env). */
 function Integrations() {
-  const { data, reload } = useFetch('/admin/integrations')
-  if (!data) return <div className="card"><Spinner /></div>
+  const { data, error, reload } = useFetch('/admin/integrations')
+  if (!data) return error ? <ErrorState error={error} onRetry={reload} /> : <div className="card"><Spinner /></div>
   return (
     <div className="card">
-      <div className="card-title"><h2>Intégrations</h2><button className="btn btn-sm btn-outline" onClick={reload} aria-label="Actualiser"><Icon name="refresh" /></button></div>
+      <div className="card-title"><h2>Intégrations</h2><button type="button" className="btn btn-sm btn-outline" onClick={reload}><Icon name="refresh" />Actualiser</button></div>
       <p className="muted" style={{ fontSize: '.85rem', marginBottom: 14 }}>Les clés se renseignent uniquement côté serveur (<code>backend/.env</code>), jamais dans le navigateur. Redémarrez <code>php artisan serve</code> et <code>queue:work</code> après modification.</p>
       <div className="list">
         <div className="list-item" style={{ alignItems: 'flex-start' }}>
@@ -49,17 +49,17 @@ function Integrations() {
 
 export default function AdminSettings() {
   const notify = useToast()
-  const { data } = useFetch('/admin/settings')
+  const { data, error, reload } = useFetch('/admin/settings')
   const [f, setF] = useState(null)
   useEffect(() => { if (data) setF({ platform_name: '', support_email: '', registrations_open: '1', max_daily_generations: '50', max_daily_studio_ai: '80', ...data }) }, [data])
-  if (!f) return <Spinner />
+  if (!f) return error ? <ErrorState error={error} onRetry={reload} /> : <Skeleton />
   const save = async (e) => { e.preventDefault(); try { await api.put('/admin/settings', f); notify('Paramètres enregistrés.') } catch (err) { notify(errorMessage(err), 'error') } }
   return (
     <>
-      <PageHead title="Paramètres de la plateforme" />
-      <div className="grid grid-2" style={{ alignItems: 'start' }}>
+      <PageHead title="Paramètres de la plateforme" subtitle="Inscriptions, limites quotidiennes et services connectés." />
+      <div className="grid grid-2 grid-top">
         <form className="card" onSubmit={save}>
-          <h2 style={{ marginBottom: 16 }}>Général</h2>
+          <div className="card-title"><h2>Général</h2></div>
           <Field label="Nom de la plateforme"><input className="input" value={f.platform_name || ''} onChange={(e) => setF({ ...f, platform_name: e.target.value })} /></Field>
           <Field label="E-mail du support"><input className="input" type="email" value={f.support_email || ''} onChange={(e) => setF({ ...f, support_email: e.target.value })} /></Field>
           <Field label="Inscriptions"><select className="select" value={f.registrations_open} onChange={(e) => setF({ ...f, registrations_open: e.target.value })}><option value="1">Ouvertes</option><option value="0">Fermées</option></select></Field>

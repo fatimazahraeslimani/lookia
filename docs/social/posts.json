@@ -1,0 +1,104 @@
+{
+  "posts": [
+    {
+      "id": "01-presentation", "date": "2026-12-21T19:00", "type": "post", "platforms": ["instagram", "facebook"], "theme": "Présentation",
+      "slides": [{ "kind": "cover", "photo": "homepage-photos/h13.jpg", "pos": "50% 30%", "title": "Vos pièces portées, publiées, vendues.", "note": "Photo d'illustration" }],
+      "caption": "Hanoutek, f blassa we7da.\n\nLOOKIA est un outil pour les boutiques de mode féminine au Maroc. Il réunit trois choses que l'on fait souvent avec trois applications et un cahier :\n\n• montrer une pièce portée, grâce à l'essayage virtuel par IA\n• préparer et programmer ses publications Instagram, Facebook et TikTok\n• suivre le stock, la caisse et les clientes\n\nIci, nous partagerons des conseils pour votre boutique et les coulisses de LOOKIA. Abonnez-vous pour suivre la suite.",
+      "hashtags": "#LOOKIA #BoutiqueMaroc #ModeMaroc #PretAPorter #CommerceMaroc"
+    },
+    {
+      "id": "02-trois-outils", "date": "2026-12-23T19:00", "type": "post", "platforms": ["instagram", "facebook"], "theme": "Présentation",
+      "slides": [
+        { "kind": "title", "title": "Une boutique, trois métiers", "text": "Faites défiler" },
+        { "kind": "arch", "photo": "homepage-photos/cap-essayage.jpg", "pos": "65% 60%", "title": "Montrer la pièce portée", "text": "Une photo de personne, un article de votre stock : l'IA crée l'image du vêtement porté.", "note": "Photo d'illustration" },
+        { "kind": "arch", "photo": "homepage-photos/cap-publication.jpg", "pos": "50% 45%", "title": "La publier au bon moment", "text": "Post, story ou vidéo, programmés à l'heure du Maroc.", "note": "Photo d'illustration" },
+        { "kind": "arch", "photo": "homepage-photos/cap-gestion.jpg", "pos": "76% 50%", "title": "Suivre ce qui se vend", "text": "Stock, caisse, acomptes et fiches clientes à jour après chaque vente.", "note": "Photo d'illustration" }
+      ],
+      "caption": "Sbah f tsawer, l3chiya f les publications, w f lakher l7ssab.\n\nTenir une boutique, c'est faire au moins trois métiers : photographe, community manager et gestionnaire. LOOKIA les rassemble dans un seul outil.\n\nEt vous, laquelle de ces tâches vous prend le plus de temps ? Dites-le en commentaire.",
+      "hashtags": "#LOOKIA #BoutiqueMaroc #GestionBoutique #ModeFeminine #Commercante"
+    },
+    {
+      "id": "03-video-portant", "date": "2026-12-25T18:00", "type": "video", "platforms": ["instagram", "facebook", "tiktok"], "theme": "Essayage IA",
+      "video": "frontend/public/assets/videos/hero-portant-mobile.mp4",
+      "slides": [{ "kind": "reel", "photo": "homepage-photos/type-boutique.png", "pos": "50% 50%", "title": "Sur le portant, un vêtement. Portée, une tenue.", "note": "Image d'illustration" }],
+      "caption": "3la l3ellaqa haja, w melbousa haja khra.\n\nUne pièce sur un portant ne montre ni la coupe, ni la longueur, ni le tombé. Avec LOOKIA, vous partez d'une photo de votre article et de la photo d'une personne qui a donné son accord, et l'IA crée l'image du vêtement porté.\n\nC'est une image créée par IA : la coupe et la couleur sont reprises, un détail peut varier. On la vérifie toujours avant de la publier.\n\nVidéo d'illustration.",
+      "hashtags": "#LOOKIA #BoutiqueMaroc #EssayageVirtuel #ModeMaroc #TikTokMaroc"
+    },
+    {
+      "id": "04-photo-telephone", "date": "2026-12-28T19:00", "type": "post", "platforms": ["instagram", "facebook", "tiktok"], "theme": "Conseil",
+      "slides": [
+        { "kind": "cover", "photo": "homepage-photos/etape-pieces.jpg", "pos": "46% 50%", "title": "Photographier une pièce avec son téléphone", "note": "Photo d'illustration" },
+        { "kind": "tip", "n": "1", "title": "Cherchez la fenêtre", "text": "La lumière du jour, de côté, sans soleil direct. Éteignez les néons : ils changent les couleurs." },
+        { "kind": "tip", "n": "2", "title": "Videz le fond", "text": "Un mur clair ou un drap uni. Le regard doit aller à la pièce, pas à ce qui traîne derrière." },
+        { "kind": "tip", "n": "3", "title": "Repassez d'abord", "text": "Un pli se voit plus en photo qu'en boutique, et il se retouche mal." },
+        { "kind": "tip", "n": "4", "title": "Tenez le téléphone droit", "text": "À hauteur du milieu du vêtement. Trop haut ou trop bas, la coupe se déforme." },
+        { "kind": "tip", "n": "5", "title": "Ajoutez un détail", "text": "Une broderie, un bouton, la matière de près : ce que la cliente toucherait en boutique." }
+      ],
+      "caption": "Téléphone w chwiya d ddo, safi.\n\nPas besoin de studio pour de bonnes photos de produits. Cinq réflexes suffisent : lumière du jour, fond vide, vêtement repassé, téléphone droit, et un gros plan sur la matière.\n\nEnregistrez cette publication pour votre prochaine arrivée.",
+      "hashtags": "#BoutiqueMaroc #PhotoProduit #ConseilBoutique #ModeMaroc #LOOKIA"
+    },
+    {
+      "id": "05-caisse-acomptes", "date": "2026-12-30T19:00", "type": "post", "platforms": ["instagram", "facebook"], "theme": "Gestion",
+      "slides": [
+        { "kind": "screen", "screen": "caisse-1440.webp", "title": "Qui doit encore combien ?", "text": "Acomptes, crédit et reste à payer, cliente par cliente.", "note": "Écran de LOOKIA, boutique de démonstration" },
+        { "kind": "list", "title": "À la caisse de LOOKIA", "items": ["Recherche de l'article ou douchette", "Espèces, carte, virement, chèque, ou plusieurs à la fois", "Acompte aujourd'hui, le reste plus tard", "Rappel WhatsApp prêt à envoyer", "Retour avec avoir et remise en stock"] }
+      ],
+      "caption": "« Ghadi nkemmel lik simana jaya » : fin kattbeti hadchi ?\n\nUne cliente laisse un acompte, une autre revient payer la semaine suivante. Sur un cahier, on s'y perd vite. Dans LOOKIA, chaque vente garde ce qui a été payé et ce qui reste, et un rappel WhatsApp est prêt à envoyer.\n\nL'écran montré est celui d'une boutique de démonstration.",
+      "hashtags": "#LOOKIA #BoutiqueMaroc #GestionBoutique #Caisse #CommerceMaroc"
+    },
+    {
+      "id": "06-nouvelle-annee", "date": "2027-01-01T12:00", "type": "post", "platforms": ["instagram", "facebook"], "theme": "Communauté",
+      "slides": [{ "kind": "cover", "photo": "photos/auth-login-ruelle-fes.jpg", "pos": "50% 70%", "title": "2027 : quelle pièce en premier ?", "note": "Photo d'illustration" }],
+      "caption": "3am jdid, collection jdida.\n\nBonne année à toutes celles qui ouvrent leur boutique chaque matin, reçoivent, conseillent, plient et recommencent.\n\nCette année, quelle pièce voulez-vous mettre en avant en premier : robe, caftan, ensemble ou chemise ? Répondez en commentaire.",
+      "hashtags": "#BonneAnnee2027 #BoutiqueMaroc #ModeMaroc #Commercante #LOOKIA"
+    },
+    {
+      "id": "07-essayage-etapes", "date": "2027-01-04T19:00", "type": "post", "platforms": ["instagram", "facebook"], "theme": "Essayage IA",
+      "slides": [
+        { "kind": "cover", "photo": "photos/product-caftan-violet-brode.jpg", "pos": "50% 40%", "title": "L'essayage virtuel, étape par étape", "note": "Photo d'illustration, pas un résultat de l'IA" },
+        { "kind": "tip", "n": "1", "title": "Une personne", "text": "Seule, de face, en bonne lumière, et qui a donné son accord. LOOKIA vous demande de le confirmer." },
+        { "kind": "tip", "n": "2", "title": "Une pièce", "text": "Choisie dans votre catalogue, photographiée à plat ou sur cintre." },
+        { "kind": "tip", "n": "3", "title": "Une image à vérifier", "text": "Vous comparez avec la photo de départ. Un motif ou un détail peut varier : vous gardez le dernier mot." }
+      ],
+      "caption": "Tswira dyal lkeswa, tswira dyal chi wa7da, w l'IA katjme3hom.\n\nTrois étapes : une personne qui a donné son accord, une pièce de votre stock, et une image que vous vérifiez avant de la publier.\n\nLa photo de couverture est une vraie photo d'illustration, pas un résultat de l'IA.",
+      "hashtags": "#LOOKIA #EssayageVirtuel #Caftan #BoutiqueMaroc #IntelligenceArtificielle"
+    },
+    {
+      "id": "08-trois-formats", "date": "2027-01-06T19:00", "type": "post", "platforms": ["instagram", "facebook"], "theme": "Publication",
+      "slides": [{ "kind": "formats", "photo": "homepage-photos/formats-look.jpg", "title": "Une image, trois formats", "text": "Le cadrage change, la pièce reste entière.", "note": "Photo d'illustration, recadrée" }],
+      "caption": "Story, post, carré : nefs tswira, machi nefs l9ess.\n\n• 9:16 pour la story et les vidéos verticales\n• 4:5 pour le post, qui prend plus de place dans le fil que le carré\n• 1:1 pour le carré\n\nDans LOOKIA, un seul essayage peut ensuite sortir dans chacun de ces formats, sans relancer l'IA.",
+      "hashtags": "#LOOKIA #InstagramMaroc #ConseilInstagram #BoutiqueMaroc #ReseauxSociaux"
+    },
+    {
+      "id": "09-legende", "date": "2027-01-08T18:00", "type": "post", "platforms": ["instagram", "facebook", "tiktok"], "theme": "Conseil",
+      "slides": [
+        { "kind": "title", "title": "« Prix en privé » : et si on l'écrivait ?", "text": "4 informations à mettre dans la légende" },
+        { "kind": "tip", "n": "1", "title": "Le prix", "text": "La cliente sait tout de suite si la pièce est dans son budget, et vous répondez moins souvent à la même question." },
+        { "kind": "tip", "n": "2", "title": "Les tailles disponibles", "text": "Plutôt que « toutes tailles », dites lesquelles restent aujourd'hui." },
+        { "kind": "tip", "n": "3", "title": "La matière", "text": "Lin, crêpe, satin : un mot aide à imaginer la pièce portée." },
+        { "kind": "tip", "n": "4", "title": "Comment commander", "text": "En boutique, par message ou sur WhatsApp, et la livraison si vous en faites." }
+      ],
+      "caption": "« Chhal ? » « Kayna taille L ? » « Fin jitou ? »\n\nCes trois questions peuvent trouver leur réponse dans la légende : prix, tailles, matière, et comment commander.\n\nVous affichez vos prix ou vous préférez les donner en message ? Les deux avis nous intéressent.",
+      "hashtags": "#BoutiqueMaroc #ConseilBoutique #VendreSurInstagram #ModeMaroc #LOOKIA"
+    },
+    {
+      "id": "10-video-choisir", "date": "2027-01-11T18:00", "type": "video", "platforms": ["instagram", "facebook", "tiktok"], "theme": "Gestion",
+      "video": "frontend/public/assets/videos/cta-boutique.mp4",
+      "slides": [{ "kind": "reel", "photo": "homepage-photos/cta-boutique.png", "pos": "42% 50%", "title": "« Vous l'avez dans ma taille ? »", "note": "Image d'illustration" }],
+      "caption": "« Blati nchouf lik lour. »\n\nAvec LOOKIA, le stock se consulte depuis le téléphone et se met à jour à chaque vente, retour ou arrivage. Vous répondez devant la cliente.\n\nVidéo d'illustration.",
+      "hashtags": "#LOOKIA #BoutiqueMaroc #GestionStock #ModeFeminine #TikTokMaroc"
+    },
+    {
+      "id": "11-alerte-stock", "date": "2027-01-13T19:00", "type": "post", "platforms": ["instagram", "facebook"], "theme": "Gestion",
+      "slides": [{ "kind": "phone", "screen": "produits-mobile-780.webp", "title": "Savoir avant la rupture", "text": "Un seuil par produit, et une alerte quand il en reste trop peu.", "note": "Écran de LOOKIA, boutique de démonstration" }],
+      "caption": "Sl3a kammlat w nti ma 3refti ?\n\nFixez un seuil pour chaque produit. Quand la quantité passe en dessous, LOOKIA vous prévient : vous commandez avant de devoir dire non à une cliente.\n\nPetit conseil : commencez par vos cinq pièces les plus demandées, pas par tout le catalogue.",
+      "hashtags": "#LOOKIA #GestionStock #BoutiqueMaroc #CommerceMaroc #ConseilBoutique"
+    },
+    {
+      "id": "12-demonstration", "date": "2027-01-15T18:00", "type": "post", "platforms": ["instagram", "facebook"], "theme": "Démonstration",
+      "slides": [{ "kind": "cover", "photo": "homepage-photos/etape-vente.jpg", "pos": "40% 50%", "title": "Et si on essayait avec vos pièces ?", "text": "Écrivez DÉMO en message privé", "note": "Photo d'illustration" }],
+      "caption": "Bghiti tchoufi kifach khddam ? Sifti lina « DÉMO ».\n\nLOOKIA démarre, et nous cherchons nos premières boutiques de mode féminine au Maroc. Écrivez « DÉMO » en message privé : nous vous montrons l'outil avec deux ou trois de vos articles, et vous nous dites franchement ce qui vous serait utile et ce qui manque.",
+      "hashtags": "#LOOKIA #BoutiqueMaroc #ModeMaroc #Commercante #StartupMaroc"
+    }
+  ]
+}

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import api, { errorMessage, fieldErrors } from '../../api/client'
 import Icon from '../../components/ui/Icon'
-import { EMPTY, Empty, Field, Modal, ModalCancel, PageHead, Spinner, StatusBadge, fmtDate, money, useCurrency, useFetch } from '../../components/ui'
+import { BackLink, COUNTER, EMPTY, Empty, Field, Modal, ModalCancel, PageHead, Skeleton, StatusBadge, fmtDate, money, useCurrency, useFetch } from '../../components/ui'
 import { useToast } from '../../context/ToastContext'
 import { METHODS, methodLabel, refundFor, returnValue, whatsappLink } from './till'
 
@@ -64,7 +64,7 @@ function ReturnModal({ sale, onClose, onDone }) {
     } catch (err) { setErrors(fieldErrors(err)); notify(errorMessage(err), 'error') } finally { setBusy(false) }
   }
   return (
-    <Modal title={`Retour / échange · ${sale.reference}`} size="lg" onClose={onClose} dirty={value > 0}
+    <Modal title={`Retour ou échange · ${sale.reference}`} size="lg" onClose={onClose} dirty={value > 0}
       footer={<><ModalCancel /><button className="btn btn-primary" form="retf" disabled={busy || value <= 0}><Icon name="undo" />{busy ? 'Enregistrement…' : 'Enregistrer le retour'}</button></>}>
       <form id="retf" onSubmit={submit}>
         <div className="table-wrap" style={{ marginBottom: 14 }}><table className="table">
@@ -128,19 +128,19 @@ export default function SaleDetail() {
   const { data: s, setData, error } = useFetch(`/sales/${id}`)
   const [modal, setModal] = useState(null)
   const [lastReturn, setLastReturn] = useState(null)
-  if (error) return <div className="card"><Empty icon="alert" title="Vente introuvable" action={<Link to="/ventes" className="btn btn-outline">Retour aux ventes</Link>}>Elle a peut-être été supprimée, ou la connexion a été interrompue.</Empty></div>
-  if (!s) return <Spinner />
+  if (error) return <><PageHead title="Vente introuvable" /><div className="card"><Empty icon="search" title="Impossible d'afficher cette vente" action={<Link to="/ventes" className="btn btn-outline">Retour aux ventes</Link>}>Elle a peut-être été supprimée, ou la connexion a été interrompue.</Empty></div></>
+  if (!s) return <Skeleton kind="page" rows={3} />
   const active = s.status !== 'cancelled'
   const canReturn = active && s.details.some((d) => d.quantity > d.returned_quantity)
   const wa = whatsappLink(s.customer?.phone, s.balance_due > 0 ? `Bonjour ${s.customer?.name}, petit rappel : il reste ${money(s.balance_due, cur)} à régler pour votre achat ${s.reference}. Merci !` : '')
   return (
     <>
+      <BackLink to="/ventes">Ventes</BackLink>
       <PageHead title={`Vente ${s.reference}`} subtitle={`${fmtDate(s.sale_date, true)} · par ${s.author?.name || EMPTY}`}>
-        <Link to="/ventes" className="btn btn-outline"><Icon name="left" />Ventes</Link>
-        {active && s.balance_due > 0 && <button className="btn btn-primary" onClick={() => setModal('pay')}><Icon name="collect" />Encaisser</button>}
-        {canReturn && <button className="btn btn-secondary" onClick={() => setModal('return')}><Icon name="undo" />Retour / échange</button>}
-        <button className="btn btn-outline" onClick={() => window.print()}><Icon name="receipt" />Imprimer</button>
-        {active && <button className="btn btn-outline" onClick={() => setModal('cancel')}>Annuler la vente</button>}
+        {active && <button type="button" className="btn btn-ghost" onClick={() => setModal('cancel')}>Annuler la vente</button>}
+        <button type="button" className="btn btn-outline" onClick={() => window.print()}><Icon name="receipt" />Imprimer</button>
+        {canReturn && <button type="button" className="btn btn-outline" onClick={() => setModal('return')}><Icon name="undo" />Retour ou échange</button>}
+        {active && s.balance_due > 0 && <button type="button" className="btn btn-primary" onClick={() => setModal('pay')}><Icon name="collect" />Encaisser {money(s.balance_due, cur)}</button>}
       </PageHead>
 
       {lastReturn?.refund_method === 'credit' && s.customer && (
@@ -151,7 +151,7 @@ export default function SaleDetail() {
       <div className="sale-grid">
         <div className="card">
           <div className="row" style={{ justifyContent: 'space-between', marginBottom: 16 }}>
-            <div><div className="muted">Cliente</div><strong>{s.customer?.name || 'Client comptoir'}</strong>
+            <div><div className="muted">Cliente</div><strong>{s.customer?.name || COUNTER}</strong>
               {s.customer?.phone && <div className="muted">{s.customer.phone} {wa && <a className="btn btn-sm btn-outline wa-btn" href={wa} target="_blank" rel="noopener noreferrer"><Icon name="chat" size={14} />WhatsApp</a>}</div>}</div>
             <StatusBadge status={s.status} />
           </div>
@@ -164,7 +164,7 @@ export default function SaleDetail() {
         </div>
 
         <div className="card">
-          <h3 style={{ marginBottom: 10 }}>Règlement</h3>
+          <div className="card-title"><h2>Règlement</h2></div>
           <dl className="till-summary">
             <dt>Sous-total</dt><dd>{money(s.subtotal || s.total_amount, cur)}</dd>
             {s.discount_amount > 0 && <><dt>Remise{s.discount_type === 'percent' ? ` (${s.discount_value} %)` : ''}</dt><dd>− {money(s.discount_amount, cur)}</dd></>}
@@ -176,13 +176,13 @@ export default function SaleDetail() {
             <dt>Moyen</dt><dd>{methodLabel(s.payment_method)}</dd>
           </dl>
           {s.payments?.length > 0 && <>
-            <h4 className="section-title">Encaissements et remboursements</h4>
+            <h3 className="sub">Encaissements et remboursements</h3>
             <ul className="pay-history">{s.payments.map((p) => (
               <li key={p.id}><span><strong>{methodLabel(p.method)}</strong><small>{fmtDate(p.paid_at, true)}{p.note ? ` · ${p.note}` : ''}</small></span>
                 <b className={p.amount < 0 ? 'is-refund' : ''}>{p.amount < 0 ? '− ' : ''}{money(Math.abs(p.amount), cur)}</b></li>))}</ul>
           </>}
           {s.returns?.length > 0 && <>
-            <h4 className="section-title">Retours</h4>
+            <h3 className="sub">Retours</h3>
             <ul className="pay-history">{s.returns.map((r) => (
               <li key={r.id}><span><strong>{r.reference}</strong><small>{fmtDate(r.created_at, true)} · {r.items.map((i) => `${i.product?.name} ×${i.quantity}`).join(', ')}{r.reason ? ` · ${r.reason}` : ''}</small></span>
                 <b>{money(r.return_amount, cur)}{r.refund_amount > 0 && <small>remboursé : {money(r.refund_amount, cur)} ({r.refund_method === 'credit' ? 'avoir' : methodLabel(r.refund_method)})</small>}</b></li>))}</ul>

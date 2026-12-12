@@ -1,28 +1,16 @@
 import { useEffect, useState } from 'react'
+import { asset } from '../../components/ui/asset'
 
 /*
- * Homepage try-on examples.
+ * Homepage try-on demonstration.
  *
- * `real` points to genuine LOOKIA results in /public/assets/results (see README.md there): the
- * person photo sent to the AI, the garment, and the generated image. They are shown only when all
- * three files load. Until then the homepage shows the `demo` inputs (licensed photos, used as
- * inputs only) and an empty result slot: a stock photo is never presented as an AI result.
+ * DEMO: one licensed photograph; the dress of the starting picture is recoloured by retouching. It did not go through
+ * the try-on service, so it is always labelled as a demonstration, never as a result.
+ * REAL: a genuine customer result, placed in /public/assets/results (see README.md there) with the written
+ * consent of the person shown. It replaces the demonstration as soon as its three files load.
  */
-const RESULT = (name) => `/assets/results/${name}`
-const PHOTO = (name) => `/assets/photos/${name}.jpg`
-
-export const EXAMPLES = [
-  {
-    key: 'femme', label: 'Femme',
-    real: { person: RESULT('femme-photo.jpg'), garment: RESULT('femme-piece.jpg'), result: RESULT('femme-resultat.jpg'), piece: 'Robe' },
-    demo: { person: PHOTO('tryon-sample-person-marrakech'), personPos: '50% 28%', garment: PHOTO('product-robe-fluide-ete'), garmentPos: '50% 45%', piece: 'Robe' },
-  },
-  {
-    key: 'homme', label: 'Homme',
-    real: { person: RESULT('homme-photo.jpg'), garment: RESULT('homme-piece.jpg'), result: RESULT('homme-resultat.jpg'), piece: 'Veste' },
-    demo: { person: null, garment: PHOTO('product-blazer-black-hanger'), garmentPos: '50% 50%', piece: 'Veste' },
-  },
-]
+const RESULT = (name) => asset(`results/${name}`)
+const REAL = { person: RESULT('femme-photo.jpg'), garment: RESULT('femme-piece.jpg'), result: RESULT('femme-resultat.jpg') }
 
 const loads = (src) => new Promise((resolve) => {
   const img = new Image()
@@ -31,22 +19,13 @@ const loads = (src) => new Promise((resolve) => {
   img.src = src
 })
 
-// Checked once per page load and shared by every component that asks.
-let checking = null
-const checkAll = () => {
-  checking ||= Promise.all(EXAMPLES.map(async (e) => {
-    const ok = await Promise.all([e.real.person, e.real.garment, e.real.result].map(loads))
-    return [e.key, ok.every(Boolean)]
-  })).then(Object.fromEntries)
-  return checking
-}
-
-/** { femme: true|false, homme: true|false } once known, {} before. */
-export function useRealResults() {
-  const [real, setReal] = useState({})
+/** The real example once its three files are known to exist, else null (demonstration). */
+export function useRealResult() {
+  const [real, setReal] = useState(null)
   useEffect(() => {
+    if (import.meta.env.VITE_REAL_TRYON !== '1') return undefined
     let alive = true
-    checkAll().then((r) => alive && setReal(r))
+    Promise.all(Object.values(REAL).map(loads)).then((ok) => alive && ok.every(Boolean) && setReal(REAL))
     return () => { alive = false }
   }, [])
   return real

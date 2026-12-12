@@ -43,3 +43,4 @@ devops/terraform/terraform.tfvars
 
 # ---- Rapports de tests (Jenkins)
 reports/
+

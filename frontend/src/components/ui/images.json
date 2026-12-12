@@ -1,0 +1,178 @@
+{
+  "hero-model": {
+    "w": 1080,
+    "h": 1350,
+    "widths": [
+      480,
+      1080
+    ]
+  },
+  "hero-result": {
+    "w": 1080,
+    "h": 1350,
+    "widths": [
+      480,
+      1080
+    ]
+  },
+  "hero-garment": {
+    "w": 1080,
+    "h": 1350,
+    "widths": [
+      480,
+      1080
+    ]
+  },
+  "post-feed": {
+    "w": 900,
+    "h": 1125,
+    "widths": [
+      480,
+      900
+    ]
+  },
+  "type-robes": {
+    "w": 1000,
+    "h": 1250,
+    "widths": [
+      480,
+      1000
+    ]
+  },
+  "type-caftans": {
+    "w": 1000,
+    "h": 1250,
+    "widths": [
+      480,
+      1000
+    ]
+  },
+  "type-chemises": {
+    "w": 1000,
+    "h": 1250,
+    "widths": [
+      480,
+      1000
+    ]
+  },
+  "type-boutique": {
+    "w": 720,
+    "h": 900,
+    "widths": [
+      480,
+      720
+    ]
+  },
+  "auth-login": {
+    "w": 1080,
+    "h": 1350,
+    "widths": [
+      480,
+      1080
+    ]
+  },
+  "auth-register": {
+    "w": 1080,
+    "h": 1350,
+    "widths": [
+      480,
+      1080
+    ]
+  },
+  "auth-password": {
+    "w": 1080,
+    "h": 1350,
+    "widths": [
+      480,
+      1080
+    ]
+  },
+  "auth-reset": {
+    "w": 1080,
+    "h": 1350,
+    "widths": [
+      480,
+      1080
+    ]
+  },
+  "cap-essayage": {
+    "w": 960,
+    "h": 624,
+    "widths": [
+      480,
+      960
+    ]
+  },
+  "cap-publication": {
+    "w": 960,
+    "h": 624,
+    "widths": [
+      480,
+      960
+    ]
+  },
+  "cap-gestion": {
+    "w": 960,
+    "h": 624,
+    "widths": [
+      480,
+      960
+    ]
+  },
+  "format-story": {
+    "w": 720,
+    "h": 1280,
+    "widths": [
+      360,
+      720
+    ]
+  },
+  "format-post": {
+    "w": 900,
+    "h": 1125,
+    "widths": [
+      480,
+      900
+    ]
+  },
+  "format-carre": {
+    "w": 720,
+    "h": 720,
+    "widths": [
+      360,
+      720
+    ]
+  },
+  "cta-boutique": {
+    "w": 900,
+    "h": 900,
+    "widths": [
+      480,
+      900
+    ]
+  },
+  "etape-boutique": {
+    "w": 960,
+    "h": 640,
+    "widths": [
+      480,
+      960
+    ]
+  },
+  "etape-pieces": {
+    "w": 960,
+    "h": 640,
+    "widths": [
+      480,
+      960
+    ]
+  },
+  "etape-vente": {
+    "w": 960,
+    "h": 640,
+    "widths": [
+      480,
+      960
+    ]
+  }
+}

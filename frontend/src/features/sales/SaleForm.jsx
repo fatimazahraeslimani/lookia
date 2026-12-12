@@ -221,7 +221,7 @@ export default function SaleForm({ onClose, onSaved, initialCustomerId = null })
               </div>
             ) : (
               <div className="till-customer-search">
-                <input className="input" placeholder="Client comptoir · ou rechercher (nom, téléphone)" value={cq} onChange={(e) => setCq(e.target.value)} aria-label="Rechercher une cliente" />
+                <input className="input" placeholder="Nom ou téléphone (facultatif)" value={cq} onChange={(e) => setCq(e.target.value)} aria-label="Rechercher une cliente" />
                 {cq && <div className="till-customer-results">
                   {customers.map((c) => <button type="button" key={c.id} onClick={() => { setCustomer(c); setCq('') }}><strong>{c.name}</strong><small>{c.phone}</small></button>)}
                   {!customers.length && <small className="muted">Aucune cliente. Utilisez « Nouvelle ».</small>}

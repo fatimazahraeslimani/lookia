@@ -1,6 +1,6 @@
 import {
   Archive, ArrowLeftRight, ArrowRight, Banknote, Bell, CalendarDays, ChartColumn, Check, ChevronDown, ChevronLeft, ChevronRight,
-  ChevronsLeftRight, CircleUser, Clock, Copy, CopyPlus, Download, Ellipsis, ExternalLink, Eye, House, Image, Info, Layers,
+  ChevronsLeftRight, CircleUser, Clock, Copy, CopyPlus, Download, Ellipsis, ExternalLink, Eye, EyeOff, House, Image, Info, Layers,
   LayoutDashboard, Link2, Lock, LogOut, Megaphone, Menu, Monitor, Moon, Package, PackagePlus, Palette, Pause, Play, Plus, RefreshCw, Save,
   Scissors, Search, Send, Settings, Share2, ShieldCheck, Shirt, ShoppingBag, ShoppingCart, Sparkles, SquarePen, Sun, Tags,
   Trash2, TrendingUp, TriangleAlert, Truck, Type, Upload, User, UserCog, UserRound, Users, WandSparkles, X, Zap, ZoomIn,
@@ -29,7 +29,7 @@ const ICONS = {
   sparkles: Sparkles, hanger: Shirt, shirt: Shirt, studio: WandSparkles, image: Image, video: Video, phone: Smartphone, grip: GripVertical, palette: Palette,
   type: Type, scissors: Scissors, zoom: ZoomIn, drag: ChevronsLeftRight,
   // Distribution
-  heart: Heart, bookmark: Bookmark, camera: Camera, globe: Globe, hash: Hash, send: Send, share: Share2, megaphone: Megaphone, calendar: CalendarDays, calendarplus: CalendarPlus, hourglass: Hourglass, link: Link2, bell: Bell, clock: Clock, eye: Eye,
+  heart: Heart, bookmark: Bookmark, camera: Camera, globe: Globe, hash: Hash, send: Send, share: Share2, megaphone: Megaphone, calendar: CalendarDays, calendarplus: CalendarPlus, hourglass: Hourglass, link: Link2, bell: Bell, clock: Clock, eye: Eye, eyeoff: EyeOff,
   // Actions
   plus: Plus, edit: SquarePen, trash: Trash2, check: Check, x: X, upload: Upload, download: Download, refresh: RefreshCw,
   copy: Copy, duplicate: CopyPlus, save: Save, archive: Archive, search: Search, zap: Zap, cog: Settings, play: Play, pause: Pause,

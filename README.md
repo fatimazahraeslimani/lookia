@@ -127,7 +127,7 @@ composer install
 cp .env.example .env          # then edit DB_HOST, DB_PORT, DB_DATABASE, DB_USERNAME, DB_PASSWORD
 php artisan key:generate
 php artisan migrate --seed    # creates the tables, the roles and the admin account
-php artisan db:seed --class=DemoSeeder   # optional: demo shop with products and sales
+php artisan db:seed --class=DemoSeeder   # optional: 4 demo shops with photos, customers and 90 days of sales
 php artisan storage:link      # run it from cmd/PowerShell on Windows (see notes below)
 ```
 
@@ -175,8 +175,11 @@ Double-click **`start-lookia-public.bat`**. It starts whatever is not already ru
 | Role | E-mail | Password |
 |---|---|---|
 | Administrator | admin@lookia.ma | Admin12345 |
-| Merchant (demo) | demo@lookia.ma | Demo12345 |
-| Stock manager (demo) | stock@lookia.ma | Stock12345 |
+| Merchant (demo, the fullest shop) | demo@lookia.ma | Demo12345 |
+| Merchants (demo) | salma@demo.lookia.ma, ines@demo.lookia.ma, kenza@demo.lookia.ma | Demo12345 |
+| Stock managers (demo) | stock@lookia.ma, stock.salma@demo.lookia.ma | Stock12345 |
+
+The demo data is fictitious: shop names end with « (démo) », nothing is marked as published and no social statistics are invented. Remove the demo shops with `php artisan lookia:clear-demo` before real use or before putting LOOKIA online.
 
 **Change these passwords before any real use** (`ADMIN_EMAIL` / `ADMIN_PASSWORD` in `.env` before seeding).
 
@@ -235,6 +238,8 @@ The default mode exposes **only the public images, read-only** (never the API or
 
 If direct publishing is not possible (no account, no public URL, TikTok app not audited), the network is marked **"À publier vous-même"** and the publication appears in **À traiter** with its media to download and its text to copy. A network is never marked "published" without the platform's confirmation or the merchant's own confirmation. TikTok videos are sent by LOOKIA in chunks (`FILE_UPLOAD`): they do not need a public address, TikTok photos do.
 
+LOOKIA's own accounts (step-by-step setup, 12 ready posts): [docs/social/GUIDE-COMPTES.md](docs/social/GUIDE-COMPTES.md). Public legal pages required by Meta and TikTok: `/confidentialite` and `/conditions`; fill in `CONTACT` in `frontend/src/features/public/legalTexts.js` before opening the service.
+
 Publishing rules applied before any send (official Meta and TikTok documentation): Instagram text ≤ 2,200 characters including hashtags and ≤ 30 hashtags, Stories video 3–60 s, Reels 3 s–15 min; Facebook Reels 3–90 s vertical (otherwise Page video); TikTok photo 1–35 images, video 3 s up to the creator's limit, no Stories. Video size limit: `SOCIAL_VIDEO_MAX_MB` (default 250).
 
 ---
@@ -273,7 +278,7 @@ Laravel API (:8000) ── routes/api.php ── Controllers (validation, JSON)
 ## 7. Tests and quality
 
 ```bash
-cd backend  && php artisan test     # 78 tests: business rules, till, permissions, AI and social integrations (APIs mocked: Stories, Reels, videos, chunked TikTok upload, OAuth confirmation, no double publishing, recovery), try-on formats, security, health and Prometheus metrics endpoints
+cd backend  && php artisan test     # 82 tests: business rules, till, permissions, AI and social integrations (APIs mocked: Stories, Reels, videos, chunked TikTok upload, OAuth confirmation, no double publishing, recovery), try-on formats, security, health and Prometheus metrics endpoints
 cd frontend && npm test             # 43 unit tests (network rules, time zones, chunked upload, till calculations, API client, Studio design engine, menu permissions, try-on formats)
 cd frontend && npm run lint         # oxlint
 cd frontend && npm run build        # production build
@@ -300,7 +305,7 @@ The project ships with a full DevOps toolchain that runs for free on one PC. Det
 | Tool | Use |
 |---|---|
 | **Docker** | Production images for the backend (PHP 8.3 + Apache) and the frontend (Nginx); `docker compose up -d --build` starts everything |
-| **PHPUnit** | 78 backend tests, JUnit and coverage reports in Jenkins |
+| **PHPUnit** | 82 backend tests, JUnit and coverage reports in Jenkins |
 | **Liquibase** | Versioned MariaDB schema with rollbacks, identical to the Laravel migrations |
 | **Prometheus + Grafana** | `GET /api/metrics` (sales, stock, queue, try-on, publications) and a ready-made dashboard |
 | **Jenkins** | Pipeline: tests → schema check → images → push → GitOps deploy |
