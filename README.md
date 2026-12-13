@@ -81,6 +81,7 @@ LOOKIA/
 ├── backend/                 Laravel 13 REST API (routes/api.php, app/, database/, tests/)
 ├── frontend/                React 19 + Vite single-page app (src/features/*, src/components/*)
 ├── start-lookia.bat         Start everything locally (Windows)
+├── serveur-lookia.bat       This PC as the server: Docker stack + free HTTPS tunnel
 ├── start-lookia-public.bat  Put the app online with a free Cloudflare Quick Tunnel
 ├── start-tunnel.bat         Tunnel for public images / OAuth only
 ├── docker-compose.yml       The whole stack in Docker (app, MariaDB, Liquibase, Prometheus, Grafana, Jenkins)
@@ -161,7 +162,9 @@ Open **http://localhost:5173**. (Opening http://localhost:8000 redirects to the 
 
 ### Putting LOOKIA online (free, public HTTPS URL)
 
-Double-click **`start-lookia-public.bat`**. It starts whatever is not already running (XAMPP MySQL, API, queue, scheduler), builds React, serves it with `vite preview` on port 4173 (which forwards `/api` and `/storage` to Laravel), then opens a free **Cloudflare Quick Tunnel** (no account, no card) to that single port. The public address (`https://….trycloudflare.com`) is printed in the window and saved in `LOOKIA-URL-PUBLIQUE.txt`.
+**With Docker (recommended):** double-click **`serveur-lookia.bat`**. It starts the Docker stack, refuses to go online while `admin@lookia.ma` or `demo@lookia.ma` still has the default password of this README, opens a Cloudflare Quick Tunnel to the app port only, writes the address to `LOOKIA-URL-PUBLIQUE.txt` (new address at every start) and keeps the PC awake while the window is open. Closing the window takes LOOKIA offline.
+
+**Without Docker:** double-click **`start-lookia-public.bat`**. It starts whatever is not already running (XAMPP MySQL, API, queue, scheduler), builds React, serves it with `vite preview` on port 4173 (which forwards `/api` and `/storage` to Laravel), then opens a free **Cloudflare Quick Tunnel** (no account, no card) to that single port. The public address (`https://….trycloudflare.com`) is printed in the window and saved in `LOOKIA-URL-PUBLIQUE.txt`.
 
 - Keep the window open: closing it takes LOOKIA offline. Running it again gives a **new** address.
 - Only port 4173 is exposed: MySQL, `.env` and the Vite dev server stay private. While the tunnel runs, `APP_URL` / `FRONTEND_URL` follow the public address (HTTPS image URLs) and `APP_DEBUG` is turned off; `.env` itself is never modified.
