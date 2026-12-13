@@ -27,6 +27,7 @@ backend/public/storage
 
 # ---- Local runtime files
 LOOKIA-URL-PUBLIQUE.txt
+COMPTES-EN-LIGNE.txt
 *.sqlite
 *.sqlite3
 
