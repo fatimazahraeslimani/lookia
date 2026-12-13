@@ -2,8 +2,7 @@
 
 > Historical report of the first redesign. Since then the accent is Terracotta and every heading uses Fraunces (see `frontend/src/styles/lookia.css`).
 
-Branch: `redesign` (never merged into `main`). Approved reference: the 10 mockups plus the mobile row
-(https://claude.ai/artifact/AEEcz93azWk5cV5xRrA4Hn).
+Branch: `redesign` (never merged into `main`). Approved reference: the 10 mockups plus the mobile row.
 
 ## 1. What changed
 
