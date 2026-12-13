@@ -1,109 +1,96 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import api from '../../api/client'
+import Brand from '../../components/ui/Brand'
 import BrandLogo from '../../components/ui/BrandLogo'
 import Icon from '../../components/ui/Icon'
+import { asset } from '../../components/ui/asset'
+import Picture from '../../components/ui/Picture'
 import ThemeToggle from '../../components/ui/ThemeToggle'
 import useReveal from '../../hooks/useReveal'
-import TryOnShowcase from './TryOnShowcase'
+import AmbientClip from './AmbientClip'
 import HeroVideo from './HeroVideo'
-import { EXAMPLES, useRealResults } from './showcase'
+import TryOnDemo from './TryOnDemo'
 import './landing.css'
 
-/* Licensed photos (Pexels and Unsplash licences): sources in /assets/photos/CREDITS.md.
-   They illustrate inputs, products and posts: none of them is ever presented as an AI try-on result.
-   Real LOOKIA results come from /assets/results (see showcase.js). */
-const PHOTO = (name) => `/assets/photos/${name}.jpg`
-const APP_SHOT = (name) => `/assets/app/${name}.webp`
+/* Every image is a licensed photograph or clip, listed in /assets/{brand,videos}/CREDITS.md. App screens are real captures of a demo shop. */
 
-const NAV = [['#essayage', 'Essayage IA'], ['#partage', 'Partage'], ['#pour-qui', 'Pour qui'], ['#services', 'Services']]
+const NAV = [['#essayage', 'Essayage IA'], ['#publication', 'Publication'], ['#gestion', 'Stock et ventes'], ['#questions', 'Questions']]
 
-const FLOW = [
-  { n: '01', icon: 'camera', title: 'Une photo', text: 'Un mannequin, un membre de l\'équipe ou un client qui donne son accord, pris au téléphone. La photo reste privée.' },
-  { n: '02', icon: 'hanger', title: 'Une pièce de votre stock', text: 'Haut, bas, robe ou ensemble : choisissez un article de votre catalogue ou importez sa photo.' },
-  { n: '03', icon: 'sparkles', title: 'Le look porté', text: 'L\'IA calcule le tombé, les plis et la lumière. Le résultat se décline en 1:1, 4:5, 9:16 et 16:9 sans nouvelle génération.' },
-  { n: '04', icon: 'send', title: 'Partagé partout', text: 'Publiez tout de suite ou programmez sur Instagram, Facebook et TikTok, ou partagez par WhatsApp et téléchargement.' },
+const CAPABILITIES = [
+  { href: '#essayage', image: 'cap-essayage', title: 'Faites porter vos pièces', text: 'Une photo de personne, un article de votre stock : l\'IA crée l\'image du vêtement porté.', more: 'L\'essayage virtuel' },
+  { href: '#publication', image: 'cap-publication', title: 'Publiez sur vos réseaux', text: 'Post, story ou vidéo : préparez, programmez et suivez Instagram, Facebook et TikTok au même endroit.', more: 'La publication' },
+  { href: '#gestion', image: 'cap-gestion', title: 'Gérez votre boutique', text: 'Stock, caisse, acomptes, retours et fiches clientes, à jour après chaque vente.', more: 'Stock et ventes' },
 ]
 
-const AUDIENCE = [
-  { tag: 'Femme', name: 'Robes & prêt-à-porter', hint: 'Robes, ensembles, lin, soie', photo: 'product-robe-fluide-ete', pos: '50% 40%' },
-  { tag: 'Homme', name: 'Costumes & vestes', hint: 'Blazers, vestes, tenues de cérémonie', photo: 'product-blazer-black-hanger', pos: '50% 55%' },
-  { tag: 'Femme · Homme', name: 'Chemises & hauts', hint: 'Chemises, t-shirts, pulls', photo: 'product-chemise-rayee', pos: '50% 62%' },
-  { tag: 'Homme', name: 'Casual & denim', hint: 'Jeans, chinos, looks du quotidien', photo: 'product-outfit-khaki-blazer-flatlay', pos: '50% 50%' },
-  { tag: 'Mixte', name: 'Basiques & streetwear', hint: 'Sweats, oversize, essentiels', photo: 'boutique-rack-white', pos: '55% 50%' },
-  { tag: 'Femme · Homme', name: 'Mode traditionnelle', hint: 'Caftans, djellabas, gandouras', photo: 'product-caftan-violet-brode', pos: '50% 40%' },
-]
-const SHOP_TYPES = ['Prêt-à-porter', 'Mode femme', 'Mode homme', 'Multimarque', 'Créateur', 'Concept store']
-
-const SOCIAL_POINTS = [
-  ['video', 'Posts, Stories, Reels et vidéos', 'Un seul éditeur pour Instagram, Facebook et TikTok, avec la compatibilité vérifiée réseau par réseau.'],
-  ['calendar', 'Programmation et suivi', 'Calendrier, publication automatique à l\'heure du Maroc, et l\'état réel de chaque réseau.'],
-  ['chat', 'Légendes et hashtags par l\'IA', 'En français, en arabe ou en darija. Vous gardez toujours le dernier mot.'],
-  ['share', 'Toujours un plan B', 'Partage via le téléphone, WhatsApp, téléchargement ou lien quand un réseau ne publie pas directement.'],
+const STEPS = [
+  ['Créez votre boutique', 'Votre nom, celui de la boutique, une adresse e‑mail : votre espace est ouvert.', 'etape-boutique', 'Une commerçante crée son espace sur un ordinateur portable, dans sa boutique'],
+  ['Ajoutez vos pièces', 'Une photo, un prix, une quantité. Le catalogue sert ensuite à la caisse, aux essayages et aux publications.', 'etape-pieces', 'Une robe sur mannequin photographiée au téléphone'],
+  ['Essayez, publiez, vendez', 'Lancez un premier essayage, programmez la publication, encaissez depuis l\'ordinateur ou le téléphone.', 'etape-vente', 'Une vendeuse remet son achat à une cliente au comptoir'],
 ]
 
-const SERVICES = [
-  { key: 'studio', icon: 'studio', title: 'Studio de création', text: 'Posts, carrousels et stories à vos couleurs, avec fonds IA, prix et logo.', accent: true },
-  { key: 'caisse', icon: 'collect', title: 'Caisse & paiements', text: 'Scan, remises, paiements mixtes, acomptes, retours et avoirs.' },
-  { key: 'stock', icon: 'box', title: 'Stock & alertes', text: 'Variantes taille et couleur, seuils d\'alerte, mouvements.' },
-  { key: 'clients', icon: 'users', title: 'Clients & crédit', text: 'Historique, reste à payer et relance WhatsApp en un clic.' },
-  { key: 'dashboard', icon: 'chart', title: 'Tableau de bord', text: 'Chiffre d\'affaires, valeur du stock, meilleures ventes et publications.', shot: 'app-dashboard', wide: true },
-  { key: 'achats', icon: 'truck', title: 'Achats & fournisseurs', text: 'Commandes, réception et coût d\'achat à jour.' },
-  { key: 'equipe', icon: 'shield', title: 'Équipe & accès', text: 'Comptes gestionnaire de stock, données isolées par boutique.' },
+const TRYON = [
+  ['camera', 'Une photo au téléphone suffit', 'Une personne seule, de face, en bonne lumière, qui a donné son accord. Pas besoin de studio.'],
+  ['hanger', 'Les pièces de votre catalogue', 'Robes, ensembles, hauts et bas, photographiés à plat ou sur cintre.'],
+  ['lock', 'Des photos privées', 'Visibles dans votre boutique seulement, et transmises au service d\'essayage uniquement pour créer l\'image. Vous pouvez les supprimer à tout moment.'],
+]
+const FORMATS = [['9:16', 'r916', 'Story', 'format-story'], ['4:5', 'r45', 'Post', 'format-post'], ['1:1', 'r11', 'Carré', 'format-carre']]
+
+const PUBLISH = [
+  ['edit', 'Un texte prêt à relire', 'L\'IA propose légende et hashtags en français, en arabe ou en darija. Vous gardez le dernier mot.'],
+  ['calendar', 'Un calendrier à l\'heure du Maroc', 'Choisissez le jour et l\'heure ; LOOKIA publie et vous dit où en est chaque réseau.'],
+  ['chat', 'Toujours une solution', 'Si un réseau ne permet pas l\'envoi direct, l\'image et le texte sont prêts à partager vous-même.'],
 ]
 
-const TRUST = [
-  ['lock', 'Photos privées', 'Le consentement est demandé et les photos de personnes ne sont jamais publiées.'],
-  ['sparkles', 'Jamais d\'image truquée', 'Chaque résultat est calculé à partir de vos propres photos.'],
-  ['shield', 'Vos données à part', 'Chaque boutique ne voit que ses produits, ses ventes et ses images.'],
-  ['globe', 'Pensée pour le Maroc', 'Dirhams, heure du Maroc, textes en darija et relances WhatsApp.'],
+const MANAGE = [
+  ['Caisse', 'Recherche ou douchette, remises, paiements mixtes, monnaie à rendre.'],
+  ['Acomptes et crédit', 'Ce que chaque cliente doit encore, avec un rappel WhatsApp prêt à envoyer.'],
+  ['Retours et avoirs', 'Article par article, avec remise en stock automatique.'],
+  ['Stock et alertes', 'Un seuil par produit, et une alerte avant la rupture.'],
+  ['Achats', 'Vos commandes fournisseurs et le prix d\'achat à jour.'],
+  ['Équipe', 'Un compte séparé pour la personne qui gère le stock.'],
+]
+
+const SHOPS = [
+  ['type-robes', 'Robes et prêt-à-porter', 'Une femme en robe longue en lin clair'],
+  ['type-caftans', 'Caftans et tenues de fête', 'Une femme assise sur des marches en caftan violet brodé'],
+  ['type-chemises', 'Hauts et chemises', 'Une femme en chemise violette rayée'],
+  ['type-boutique', 'Multimarques et créatrices', 'Une main parcourt les pièces d\'un portant', true],
+]
+
+const FAQ = [
+  ['Faut-il un mannequin professionnel ?', 'Non. Une cliente, une amie ou une personne de l\'équipe convient, à condition qu\'elle ait donné son accord. LOOKIA vous demande de le confirmer à chaque photo importée.'],
+  ['L\'essayage est-il fidèle au vêtement ?', 'C\'est une image créée par IA : elle reprend la coupe et la couleur, mais un motif, un logo ou un détail de visage peut légèrement varier. Vérifiez toujours l\'image avant de la publier.'],
+  ['LOOKIA publie-t-il vraiment à ma place ?', 'Oui, une fois vos comptes professionnels connectés, dans la limite de ce que Meta et TikTok autorisent. Sinon, tout est préparé et vous publiez en deux gestes depuis l\'application du réseau.'],
+  ['Les autres boutiques voient-elles mes données ?', 'Non. Vos produits, vos ventes, vos clientes et vos images ne sont visibles que dans votre boutique. Vous pouvez choisir d\'afficher vos produits dans la vitrine publique.'],
+  ['Puis-je travailler depuis mon téléphone ?', 'Oui. La caisse, le catalogue, l\'essayage et les publications sont pensés pour le téléphone comme pour l\'ordinateur.'],
 ]
 
 const YEAR = new Date().getFullYear()
 
-function Logo() {
+/** Real capture of the app (demo shop), in a plain frame. */
+function Screen({ name, alt, mobile = false }) {
+  const [s, l] = mobile ? [390, 780] : [720, 1440]
+  const set = (ext) => [s, l].map((x) => `${asset(`app/${name}-${x}.${ext}`)} ${x}w`).join(', ')
+  const sizes = mobile ? '260px' : '(max-width: 960px) 92vw, 800px'
   return (
-    <span className="lp-logo-inner">
-      <span className="lp-logo-mark" aria-hidden="true">L</span>
-      <span className="lp-logo-text"><strong>LOOKIA</strong><small>Essayage IA · Réseaux sociaux</small></span>
-    </span>
+    <picture className={`screen ${mobile ? 'is-phone' : ''}`}>
+      <source type="image/avif" srcSet={set('avif')} sizes={sizes} />
+      <img src={asset(`app/${name}-${s}.webp`)} srcSet={set('webp')} sizes={sizes} width={mobile ? 390 : 1280} height={800} alt={alt} loading="lazy" decoding="async" />
+    </picture>
   )
 }
 
-/** Small UI illustrations for the 4 steps (no photo is ever shown as a result). */
-function FlowVisual({ step, results }) {
-  if (step === 0) return <img src={PHOTO('tryon-sample-person-marrakech')} alt="" loading="lazy" style={{ objectPosition: '50% 28%' }} />
-  if (step === 1) {
-    return (
-      <div className="lp-flow-pieces" aria-hidden="true">
-        {[['product-robe-fluide-ete', '50% 40%', 'Robe'], ['product-blazer-black-hanger', '50% 50%', 'Haut'], ['product-outfit-khaki-blazer-flatlay', '20% 50%', 'Bas']].map(([p, pos, l]) => (
-          <figure key={p}><img src={PHOTO(p)} alt="" loading="lazy" style={{ objectPosition: pos }} /><figcaption>{l}</figcaption></figure>))}
-      </div>
-    )
-  }
-  if (step === 2) {
-    const src = results[0]
-    return (
-      <div className="lp-ratios" aria-hidden="true">
-        {[['9:16', 'r916'], ['4:5', 'r45'], ['1:1', 'r11']].map(([l, k]) => (
-          <figure key={k} className={k}>{src ? <img src={src} alt="" loading="lazy" /> : <span><Icon name="shirt" size={18} /></span>}<figcaption>{l}</figcaption></figure>))}
-      </div>
-    )
-  }
-  return (
-    <div className="lp-flow-share" aria-hidden="true">
-      {[['instagram', 'Instagram', 'Publiée'], ['facebook', 'Facebook', 'Publiée'], ['tiktok', 'TikTok', 'Vendredi 18:30']].map(([k, n, s], i) => (
-        <span key={k} className="lp-flow-net" style={{ '--d': i }}><BrandLogo name={k} size={18} /><b>{n}</b><small className={i < 2 ? 'is-done' : ''}>{i < 2 ? <Icon name="check" size={12} /> : <Icon name="clock" size={12} />}{s}</small></span>))}
-    </div>
-  )
-}
+const Points = ({ items }) => (
+  <ul className="points">{items.map(([icon, title, text]) => (
+    <li key={title}><Icon name={icon} size={20} /><div><h3>{title}</h3><p>{text}</p></div></li>))}</ul>
+)
 
 export default function Landing() {
   const [nav, setNav] = useState(false)
   const [scrolled, setScrolled] = useState(false)
-  const [showcase, setShowcase] = useState(null)
+  const [showcase, setShowcase] = useState([])
   const [platform, setPlatform] = useState(null)
-  const real = useRealResults()
   const rootRef = useRef(null)
   useReveal(rootRef)
 
@@ -113,10 +100,10 @@ export default function Landing() {
     return () => window.removeEventListener('scroll', onScroll)
   }, [])
   useEffect(() => {
-    api.get('/public/showcase').then((r) => setShowcase(r.data.products)).catch(() => setShowcase([]))
+    api.get('/public/showcase').then((r) => setShowcase(r.data.products || [])).catch(() => {})
     api.get('/public/platform').then((r) => setPlatform(r.data)).catch(() => {})
   }, [])
-  useEffect(() => { document.title = 'LOOKIA · Essayage virtuel IA et publication sur les réseaux pour boutiques de mode' }, [])
+  useEffect(() => { document.title = 'LOOKIA · Essayage IA, publication et gestion pour les boutiques de mode féminine' }, [])
   useEffect(() => {
     if (!nav) return undefined
     const onKey = (e) => e.key === 'Escape' && setNav(false)
@@ -126,247 +113,153 @@ export default function Landing() {
 
   const close = () => setNav(false)
   const signupOpen = platform?.registrations_open !== false
-  const startTo = signupOpen ? '/inscription' : '/connexion'
-  const startLabel = signupOpen ? 'Créer ma boutique' : 'Se connecter'
-  const tryLabel = signupOpen ? 'Lancer mon premier essayage' : 'Se connecter'
-  const tryonOff = platform && platform.tryon?.available === false
-
-  // Real LOOKIA results (when provided) replace illustrations in the posts and the final call to action.
-  const results = EXAMPLES.filter((e) => real[e.key]).map((e) => e.real.result)
-  const postImg = results[0] || PHOTO('product-chemise-rayee')
-  const storyImg = results[1] || PHOTO('product-outfit-khaki-blazer-flatlay')
+  const start = signupOpen ? ['/inscription', 'Créer ma boutique'] : ['/connexion', 'Se connecter']
+  const Start = ({ className = '' }) => <Link to={start[0]} className={`btn btn-primary btn-lg ${className}`}>{start[1]}<Icon name="arrow" /></Link>
 
   return (
     <div className="lp" ref={rootRef}>
-      <a href="#contenu" className="lp-skip">Aller au contenu</a>
+      <a href="#contenu" className="skip-link">Aller au contenu</a>
 
-      <header className={`lp-nav ${scrolled ? 'is-scrolled' : ''} ${nav ? 'is-open' : ''}`}>
-        <div className="lp-wrap lp-nav-inner">
-          <Link to="/" className="lp-logo" onClick={close} aria-label="LOOKIA, accueil"><Logo /></Link>
-          <nav className="lp-links" aria-label="Navigation principale">
-            {NAV.map(([href, label]) => <a key={href} href={href}>{label}</a>)}
-          </nav>
+      <header className={`lp-nav ${scrolled || nav ? 'is-solid' : ''}`} data-theme={scrolled || nav ? undefined : 'dark'}>
+        <div className="lp-wrap">
+          <Brand onClick={close} tagline={false} />
+          <nav className="lp-links" aria-label="Navigation principale">{NAV.map(([href, label]) => <a key={href} href={href}>{label}</a>)}</nav>
           <div className="lp-nav-actions">
-            <ThemeToggle />
-            <Link to="/connexion" className="lp-btn lp-btn-ghost lp-desktop">Se connecter</Link>
-            {signupOpen && <Link to="/inscription" className="lp-btn lp-btn-accent lp-desktop">Essayer gratuitement</Link>}
-            <button type="button" className="lp-burger" onClick={() => setNav(!nav)} aria-expanded={nav} aria-controls="lp-menu" aria-label={nav ? 'Fermer le menu' : 'Ouvrir le menu'}><Icon name={nav ? 'x' : 'menu'} /></button>
+            <ThemeToggle className="lp-wide" />
+            <Link to="/connexion" className="btn btn-ghost lp-wide">Se connecter</Link>
+            {signupOpen && <Link to="/inscription" className="btn btn-primary">Créer ma boutique</Link>}
+            <button type="button" className="icon-btn lp-burger" onClick={() => setNav(!nav)} aria-expanded={nav} aria-controls="lp-menu" aria-label={nav ? 'Fermer le menu' : 'Ouvrir le menu'}><Icon name={nav ? 'x' : 'menu'} /></button>
           </div>
         </div>
         <div id="lp-menu" className="lp-menu" hidden={!nav}>
           {NAV.map(([href, label]) => <a key={href} href={href} onClick={close}>{label}</a>)}
-          <div className="lp-menu-theme"><span>Thème</span><ThemeToggle /></div>
-          <div className="lp-menu-cta">
-            <Link to="/connexion" className="lp-btn lp-btn-ghost" onClick={close}>Se connecter</Link>
-            {signupOpen && <Link to="/inscription" className="lp-btn lp-btn-accent" onClick={close}>Essayer gratuitement</Link>}
-          </div>
+          <div className="lp-menu-foot"><ThemeToggle /><Link to="/connexion" className="btn btn-outline" onClick={close}>Se connecter</Link></div>
         </div>
       </header>
 
       <main id="contenu">
-        {/* 1. HÉROS : ESSAYAGE IA + PARTAGE */}
-        <section className="lp-hero" aria-labelledby="hero-title">
-          <HeroVideo
-              playlists={{
-                wide: ['/assets/videos/8423878-uhd_4096_2160_25fps.mp4'],
-                mid: ['/assets/videos/8423878-uhd_4096_2160_25fps.mp4'],
-                tall: ['/assets/videos/8423878-uhd_4096_2160_25fps.mp4'],
-              }}
-              label="Vidéo de présentation de LOOKIA"
-              priority
-            />
-        
-          <div className="lp-wrap lp-hero-grid">
-            <div className="lp-hero-copy">
-              <span className="lp-eyebrow" data-reveal><span className="lp-star" aria-hidden="true" />Essayage virtuel par IA pour boutiques de mode</span>
-              <h1 id="hero-title" data-reveal>Faites porter vos vêtements. <em>Publiez</em> en un clic.</h1>
-              <p className="lp-lead" data-reveal>Une photo d'un mannequin ou d'un client, une pièce de votre stock : LOOKIA génère le look porté, prêt pour Instagram, Facebook et TikTok. Femme, homme, du jean au costume.</p>
-              <div className="lp-cta" data-reveal>
-                <Link to={startTo} className="lp-btn lp-btn-accent lp-btn-lg">{tryLabel} <Icon name="arrow" size={17} /></Link>
-                <a href="#essayage" className="lp-btn lp-btn-glass lp-btn-lg"><Icon name="play" size={15} />Voir comment ça marche</a>
+        {/* Always on the dark tokens: the text sits on the darkened video in both themes */}
+        <section className="hero-stage" data-theme="dark" aria-labelledby="hero-title">
+          <HeroVideo />
+          <div className="lp-wrap hero">
+            <div className="hero-copy">
+              <h1 id="hero-title">Vos pièces portées, publiées, <em>vendues.</em></h1>
+              <p className="lead">LOOKIA réunit l'essayage virtuel par IA, la publication sur vos réseaux sociaux et la gestion du stock et des clientes, dans un seul outil pour les boutiques de mode féminine.</p>
+              <div className="hero-cta">
+                <Start />
+                <a href="#demarrer" className="btn btn-outline btn-lg">Comment ça marche</a>
               </div>
-              {tryonOff && <p className="lp-note lp-note-dark"><Icon name="info" size={15} />Le service d'essayage est en cours d'activation sur cette plateforme.</p>}
-              <ul className="lp-proof" data-reveal>
-                <li><Icon name="lock" size={15} />Photo privée, avec consentement</li>
-                <li><Icon name="sparkles" size={15} />Résultat réel, jamais un montage</li>
-                <li><Icon name="layers" size={15} />1:1 · 4:5 · 9:16 · 16:9</li>
+              <ul className="hero-nets" aria-label="Réseaux pris en charge">
+                {[['instagram', 'Instagram'], ['facebook', 'Facebook'], ['tiktok', 'TikTok']].map(([k, n]) => <li key={k}><BrandLogo name={k} size={20} />{n}</li>)}
               </ul>
             </div>
-            <div className="lp-hero-stage" data-reveal>
-              <TryOnShowcase startTo={startTo} />
-              <div className="lp-float lp-float-a"><BrandLogo name="instagram" size={18} /><span><b>Prêt pour Instagram</b><small>Format 4:5 · 1080 × 1350</small></span></div>
-              <div className="lp-float lp-float-b"><Icon name="calendar" size={16} /><span><b>Programmée</b><small>Vendredi 18:30 · TikTok</small></span></div>
+            <TryOnDemo />
+          </div>
+        </section>
+
+        <section className="lp-wrap lp-section" aria-labelledby="cap-title">
+          <h2 id="cap-title" className="sr-only">Les trois services de LOOKIA</h2>
+          <div className="caps">{CAPABILITIES.map(({ href, image, title, text, more }) => (
+            <a key={href} href={href} className="cap"><Picture name={image} sizes="(max-width: 640px) 92vw, (max-width: 960px) 200px, 370px" alt="" /><h3>{title}</h3><p>{text}</p><span className="cap-more">{more}<Icon name="arrow" size={16} /></span></a>))}</div>
+        </section>
+
+        <section id="demarrer" className="lp-wrap lp-section" aria-labelledby="start-title">
+          <h2 id="start-title">Trois étapes pour commencer</h2>
+          <ol className="steps">{STEPS.map(([title, text, image, alt], i) => <li key={title}><Picture name={image} alt={alt} sizes="(max-width: 640px) 92vw, 380px" /><span aria-hidden="true">{i + 1}</span><h3>{title}</h3><p>{text}</p></li>)}</ol>
+        </section>
+
+        <section id="essayage" className="lp-section lp-band" aria-labelledby="try-title">
+          <div className="lp-wrap split-2">
+            <div className="formats" data-reveal>
+              {FORMATS.map(([ratio, cls, use, image]) => (
+                <figure key={cls} className={cls}><Picture name={image} sizes="(max-width: 960px) 50vw, 310px" alt="" /><figcaption>{use} {ratio}</figcaption></figure>))}
+              <small>Photo d'illustration, recadrée aux trois formats</small>
+            </div>
+            <div>
+              <h2 id="try-title">Toute la collection portée, sans organiser de shooting</h2>
+              <p className="lead">Choisissez une personne et une pièce : l'image s'affiche avec sa photo de départ pour comparer. Un seul essayage donne ensuite tous les formats de vos réseaux.</p>
+              <Points items={TRYON} />
+              {platform?.tryon?.available === false && <p className="lp-note"><Icon name="info" size={16} />L'essayage IA est en cours d'activation sur cette plateforme.</p>}
             </div>
           </div>
         </section>
 
-        {/* 2. DE LA PHOTO À LA PUBLICATION */}
-        <section id="essayage" className="lp-section">
-          <div className="lp-wrap">
-            <div className="lp-head" data-reveal>
-              <span className="lp-kicker">Essayage IA et partage</span>
-              <h2>De la photo à la publication, <em>en quatre gestes</em>.</h2>
-              <p className="lp-sub">Plus besoin d'un shooting pour chaque nouvelle pièce : LOOKIA habille une vraie photo avec vos vêtements, puis l'envoie sur vos réseaux. Vous gardez le contrôle à chaque étape.</p>
+        <section id="publication" className="lp-section lp-dark" aria-labelledby="pub-title">
+          <div className="lp-wrap split-2">
+            <div>
+              <h2 id="pub-title">Du portant au fil d'actualité, sans changer d'outil</h2>
+              <p className="lead">Partez d'un essayage, d'une photo de produit ou d'une vidéo. LOOKIA vérifie les règles de chaque réseau avant l'envoi.</p>
+              <Points items={PUBLISH} />
             </div>
-            <ol className="lp-flow">
-              {FLOW.map((s, i) => (
-                <li key={s.n} className="lp-flow-step" data-reveal style={{ '--d': i }}>
-                  <div className={`lp-flow-media is-step-${i + 1}`}><FlowVisual step={i} results={results} /></div>
-                  <div className="lp-flow-meta"><span className="lp-flow-n">{s.n}</span><span className="lp-flow-ico"><Icon name={s.icon} size={16} /></span></div>
-                  <h3>{s.title}</h3>
-                  <p>{s.text}</p>
-                </li>))}
-            </ol>
-            <div className="lp-flow-bar" data-reveal>
-              <ul>
-                <li><Icon name="zap" size={16} />Rapide, équilibrée ou haute qualité</li>
-                <li><Icon name="clock" size={16} />Suivi en temps réel</li>
-                <li><Icon name="download" size={16} />Historique et téléchargement</li>
-              </ul>
-              <Link to={startTo} className="lp-btn lp-btn-dark lp-btn-lg">Essayer sur mes pièces <Icon name="arrow" size={17} /></Link>
-            </div>
-          </div>
-        </section>
-
-        {/* 3. POUR QUI */}
-        <section id="pour-qui" className="lp-section">
-          <div className="lp-wrap">
-            <div className="lp-head lp-head-split" data-reveal>
-              <div><span className="lp-kicker">Pour qui</span><h2>Femme, homme, <em>toutes vos collections</em>.</h2></div>
-              <p className="lp-sub">Boutique multimarque, prêt-à-porter, créateur ou concept store : LOOKIA part de votre catalogue, quel qu'il soit.</p>
-            </div>
-            <div className="lp-audience">
-              {AUDIENCE.map((a, i) => (
-                <article key={a.name} className="lp-aud" data-reveal style={{ '--d': i % 3 }}>
-                  <div className="lp-aud-img"><img src={PHOTO(a.photo)} alt="" loading="lazy" style={{ objectPosition: a.pos }} /><span className="lp-aud-tag">{a.tag}</span></div>
-                  <h3>{a.name}</h3>
-                  <small className="lp-muted">{a.hint}</small>
-                </article>))}
-            </div>
-            <div className="lp-types" data-reveal>
-              <ul aria-label="Types de boutiques">{SHOP_TYPES.map((t) => <li key={t}>{t}</li>)}</ul>
-              <p className="lp-fineprint">L'essayage IA prend en charge les hauts, les bas et les robes ou ensembles. Photos d'illustration (Pexels, Unsplash).</p>
-            </div>
-          </div>
-        </section>
-
-        {/* 4. PARTAGE SUR LES RÉSEAUX */}
-        <section id="partage" className="lp-social" aria-labelledby="social-title">
-          <div className="lp-wrap lp-social-grid">
-            <div className="lp-social-copy">
-              <span className="lp-kicker lp-kicker-light" data-reveal>Partage</span>
-              <h2 id="social-title" data-reveal>Chaque essayage devient <em>une publication</em>.</h2>
-              <p className="lp-lead" data-reveal>Du résultat au post en un clic : vos essayages et vos créations sont publiés, programmés et suivis depuis un seul espace.</p>
-              <ul className="lp-social-points">
-                {SOCIAL_POINTS.map(([icon, title, text], i) => (
-                  <li key={title} data-reveal style={{ '--d': i }}><span className="lp-ico"><Icon name={icon} size={18} /></span><span><b>{title}</b><small>{text}</small></span></li>))}
-              </ul>
-              <div className="lp-networks" data-reveal>
-                {[['instagram', 'Instagram'], ['facebook', 'Facebook'], ['tiktok', 'TikTok']].map(([k, n]) => <span key={k}><BrandLogo name={k} size={22} />{n}</span>)}
-              </div>
-            </div>
-
-            <div className="lp-feed" data-reveal aria-label="Exemple de publications préparées avec LOOKIA" role="img">
-              <article className="lp-post lp-post-main">
-                <header><span className="lp-avatar">M</span><span><b>maison.atlas</b><small>Casablanca</small></span><BrandLogo name="instagram" size={16} /></header>
-                <img src={postImg} alt="" loading="lazy" style={{ objectPosition: '50% 55%' }} />
-                <div className="lp-post-actions"><Icon name="heart" size={18} /><Icon name="chat" size={18} /><Icon name="send" size={18} /><Icon name="bookmark" size={18} /></div>
-                <p><b>maison.atlas</b> Nouvelle collection disponible en boutique et en message privé ✨ <span>#nouvellecollection #mode #casablanca</span></p>
+            <div className="feed" role="img" aria-label="Exemple : une publication préparée dans LOOKIA, programmée sur trois réseaux" data-reveal>
+              <article className="post">
+                <header><span className="avatar">V</span><span><b>votre.boutique</b><small>Exemple</small></span></header>
+                <Picture name="post-feed" sizes="(max-width: 640px) 80vw, 340px" alt="" position="50% 60%" />
+                <p>Nouvelle arrivée : le caftan rouge brodé. Essayage en boutique ou commande par message.</p>
               </article>
-              <article className="lp-post lp-post-story">
-                <img src={storyImg} alt="" loading="lazy" style={{ objectPosition: '30% 50%' }} />
-                <span className="lp-story-bar" aria-hidden="true"><i /><i /><i /></span>
-                <span className="lp-story-tag"><BrandLogo name="tiktok" size={14} />Vidéo · 0:12</span>
-              </article>
-              <div className="lp-chip lp-chip-sched"><Icon name="calendar" size={15} /><span><b>Programmée</b><small>Vendredi 18:30 · heure du Maroc</small></span></div>
-              <div className="lp-chip lp-chip-live"><span className="lp-chip-logos"><BrandLogo name="instagram" size={14} /><BrandLogo name="facebook" size={14} /></span><span><b>En ligne</b><small>Instagram et Facebook</small></span></div>
-              <img className="lp-feed-phone" src={APP_SHOT('app-studio-post')} alt="" loading="lazy" />
+              <ul className="sched">
+                <li><BrandLogo name="instagram" size={20} /><span><b>Instagram</b><small>Vendredi, 18:30</small></span><Icon name="clock" size={16} /></li>
+                <li><BrandLogo name="facebook" size={20} /><span><b>Facebook</b><small>Vendredi, 18:30</small></span><Icon name="clock" size={16} /></li>
+                <li><BrandLogo name="tiktok" size={20} /><span><b>TikTok</b><small>Samedi, 11:00</small></span><Icon name="clock" size={16} /></li>
+              </ul>
             </div>
           </div>
         </section>
 
-        {/* 5. SERVICES (SECONDAIRES) */}
-        <section id="services" className="lp-section">
-          <div className="lp-wrap">
-            <div className="lp-head lp-head-split" data-reveal>
-              <div><span className="lp-kicker">Et aussi</span><h2>Toute votre boutique, <em>au même endroit</em>.</h2></div>
-              <p className="lp-sub">Les essayages partent de vos vrais produits : le stock, la caisse et les clients suivent dans la même application.</p>
-            </div>
-            <div className="lp-bento">
-              {SERVICES.map((b, i) => (
-                <article key={b.key} className={`lp-tile ${b.wide ? 'is-wide' : ''} ${b.accent ? 'is-accent' : ''}`} data-reveal style={{ '--d': i % 4 }}>
-                  <span className="lp-ico"><Icon name={b.icon} size={18} /></span>
-                  <h3>{b.title}</h3>
-                  <p>{b.text}</p>
-                  {b.shot && <div className="lp-tile-shot"><img src={APP_SHOT(b.shot)} alt={`Écran ${b.title} de LOOKIA`} loading="lazy" /></div>}
-                </article>))}
-            </div>
+        <section id="gestion" className="lp-wrap lp-section" aria-labelledby="man-title">
+          <div className="head-2">
+            <h2 id="man-title">Le stock, la caisse et les clientes se mettent à jour ensemble</h2>
+            <p className="lead">Une vente enregistrée, et tout suit : quantités, paiement, fiche de la cliente, chiffre du jour.</p>
           </div>
+          <div className="screens" data-reveal>
+            <Screen name="caisse" alt="La caisse de LOOKIA : recherche d'articles, cliente, moyens de paiement et total" />
+            <Screen name="produits-mobile" mobile alt="Le catalogue de LOOKIA sur téléphone, avec photos, prix et état du stock" />
+          </div>
+          <dl className="features">{MANAGE.map(([t, d]) => <div key={t}><dt>{t}</dt><dd>{d}</dd></div>)}</dl>
         </section>
 
-        {/* 6. VITRINE (si des boutiques l'ont activée) + CONFIANCE */}
-        {showcase?.length > 0 && (
-          <section id="vitrine" className="lp-section lp-section-tight">
-            <div className="lp-wrap">
-              <div className="lp-head" data-reveal><span className="lp-kicker">Vitrine</span><h2>Les dernières pièces <em>de nos boutiques</em>.</h2></div>
-              <div className="lp-shelf">
-                {showcase.map((p, i) => (
-                  <article key={p.id} className="lp-product" data-reveal style={{ '--d': i % 4 }}>
-                    <div className="lp-product-img"><img src={p.image_url} alt={p.name} loading="lazy" />{p.category && <span className="lp-product-cat">{p.category}</span>}</div>
-                    <div className="lp-product-line"><strong>{p.name}</strong><span>{Number(p.price).toLocaleString('fr-FR')} {p.currency}</span></div>
-                    <small className="lp-muted">{p.shop}</small>
-                  </article>))}
-              </div>
-            </div>
+        <section className="lp-wrap lp-section" aria-labelledby="shops-title">
+          <h2 id="shops-title">Pour toutes les garde-robes</h2>
+          <ul className="shops">{SHOPS.map(([name, label, alt, clip]) => <li key={name}>{clip ? <AmbientClip name={name} alt={alt} sizes="(max-width: 640px) 46vw, 290px" label="portant de boutique" /> : <Picture name={name} alt={alt} sizes="(max-width: 640px) 46vw, 290px" />}<span>{label}</span></li>)}</ul>
+        </section>
+
+        {showcase.length > 0 && (
+          <section id="vitrine" className="lp-wrap lp-section" aria-labelledby="show-title">
+            <h2 id="show-title">En ce moment dans les boutiques</h2>
+            <div className="shelf">{showcase.map((p) => (
+              <article key={p.id}><img src={p.image_url} alt={p.name} loading="lazy" /><h3>{p.name}</h3><p>{Number(p.price).toLocaleString('fr-FR')} {p.currency}<small>{p.shop}</small></p></article>))}</div>
           </section>
         )}
 
-        <section className="lp-section lp-section-tight" aria-label="Confiance">
-          <div className="lp-wrap">
-            <ul className="lp-trust">
-              {TRUST.map(([icon, title, text], i) => (
-                <li key={title} data-reveal style={{ '--d': i }}><span className="lp-ico"><Icon name={icon} size={18} /></span><b>{title}</b><small>{text}</small></li>))}
-            </ul>
-          </div>
+        <section id="questions" className="lp-wrap lp-section faq" aria-labelledby="faq-title">
+          <h2 id="faq-title">Vos questions</h2>
+          <div>{FAQ.map(([q, a]) => <details key={q}><summary>{q}<Icon name="plus" size={18} /></summary><p>{a}</p></details>)}</div>
         </section>
 
-        {/* 7. APPEL FINAL */}
-        <section className="lp-section">
-          <div className="lp-wrap">
-            <div className="lp-final" data-reveal>
-              <div className="lp-final-media">
-                {results.length === 2
-                  ? results.map((src) => <img key={src} src={src} alt="Résultat d'essayage généré par LOOKIA" loading="lazy" />)
-                  : <>
-                      <img src={PHOTO('product-robe-fluide-ete')} alt="Robe fluide en lin" loading="lazy" />
-                      <img src={PHOTO('product-outfit-khaki-blazer-flatlay')} alt="Tenue homme : jean, chemise et veste" loading="lazy" />
-                    </>}
-              </div>
-              <div className="lp-final-body">
-                <span className="lp-kicker lp-kicker-light">Votre boutique, version digitale</span>
-                <h2>Votre prochaine collection, <em>portée et publiée</em> dès aujourd'hui.</h2>
-                <p>Créez votre boutique, ajoutez vos pièces et lancez votre premier essayage. Vous publiez sur vos réseaux dans la foulée.</p>
-                <div className="lp-cta">
-                  <Link to={startTo} className="lp-btn lp-btn-accent lp-btn-lg">{startLabel} <Icon name="arrow" size={17} /></Link>
-                  {signupOpen && <Link to="/connexion" className="lp-btn lp-btn-glass lp-btn-lg">J'ai déjà un compte</Link>}
-                </div>
-              </div>
+        <section className="lp-wrap lp-section">
+          <div className="final">
+            <AmbientClip name="cta-boutique" sizes="(max-width: 960px) 92vw, 460px" label="une femme choisit une robe en boutique" />
+            <div>
+              <h2>Votre prochaine arrivée mérite d'être vue</h2>
+              <p className="lead">Ouvrez votre boutique, ajoutez une première pièce et voyez le résultat.</p>
+              <div className="hero-cta"><Start />{signupOpen && <Link to="/connexion" className="btn btn-outline btn-lg">J'ai déjà un compte</Link>}</div>
             </div>
           </div>
         </section>
       </main>
 
       <footer className="lp-footer">
-        <div className="lp-wrap lp-footer-grid">
-          <div className="lp-footer-brand">
-            <span className="lp-logo"><Logo /></span>
-            <p>Essayage virtuel par IA, publication sur les réseaux sociaux et gestion de boutique pour les marques de mode.</p>
-          </div>
-          <nav aria-label="Produit"><strong>Produit</strong>{NAV.map(([href, label]) => <a key={href} href={href}>{label}</a>)}</nav>
-          <nav aria-label="Compte"><strong>Compte</strong><Link to="/connexion">Connexion</Link>{signupOpen && <Link to="/inscription">Inscription</Link>}<Link to="/mot-de-passe-oublie">Mot de passe oublié</Link></nav>
-          <nav aria-label="Informations"><strong>Informations</strong><a href="/assets/photos/CREDITS.md" target="_blank" rel="noopener">Crédits photos</a></nav>
+        <div className="lp-wrap">
+          <Brand />
+          <nav aria-label="Pied de page">
+            {NAV.map(([href, label]) => <a key={href} href={href}>{label}</a>)}
+            <Link to="/connexion">Se connecter</Link>
+            <Link to="/confidentialite">Confidentialité</Link>
+            <Link to="/conditions">Conditions</Link>
+            <a href="/assets/brand/CREDITS.md" target="_blank" rel="noopener">Crédits images</a>
+          </nav>
+          <small>© {YEAR} LOOKIA</small>
         </div>
-        <div className="lp-wrap lp-footer-bottom"><span>© {YEAR} LOOKIA</span><span>Photographies : Pexels et Unsplash (licences libres)</span></div>
       </footer>
     </div>
   )

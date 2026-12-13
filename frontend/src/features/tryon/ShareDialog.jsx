@@ -61,11 +61,11 @@ export default function ShareDialog({ generation, onClose }) {
           : <Link className="btn btn-primary" to="/reseaux-sociaux/comptes"><Icon name="link" />Connecter un compte</Link>)}
       </div>
 
-      <div className="section-title">Autres moyens de partage</div>
+      <h3 className="sub">Autres moyens de partage</h3>
       <div className="share-grid">
         {canNativeShare && <button className="share-tile" onClick={nativeShare}><Icon name="share" /><span>Partager via l'appareil</span><small>Instagram, TikTok, WhatsApp… (mobile)</small></button>}
         <button className="share-tile" onClick={download}><Icon name="download" /><span>Télécharger</span><small>JPEG haute qualité</small></button>
-        <button className="share-tile" onClick={copyLink}><Icon name="copy" /><span>Copier le lien</span><small>URL de l'image</small></button>
+        <button className="share-tile" onClick={copyLink}><Icon name="copy" /><span>Copier le lien</span><small>À coller dans un message</small></button>
         <a className="share-tile" href="https://www.tiktok.com/upload" target="_blank" rel="noreferrer"><Icon name="external" /><span>Ouvrir TikTok</span><small>Après téléchargement</small></a>
       </div>
     </Modal>

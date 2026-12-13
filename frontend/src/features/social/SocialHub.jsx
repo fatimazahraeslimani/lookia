@@ -34,9 +34,8 @@ export default function SocialHub() {
     <div className="hub">
       <header className="hub-head">
         <div className="hub-title">
-          <span className="page-eyebrow">Réseaux sociaux</span>
-          <h1>Instagram, Facebook et TikTok, au même endroit</h1>
-          <p>Créez vos visuels, programmez et publiez sur vos trois réseaux, puis suivez ce qui est en ligne.</p>
+          <h1>Réseaux sociaux</h1>
+          <p>Créez, programmez et suivez vos publications Instagram, Facebook et TikTok.</p>
         </div>
         <div className="hub-side">
           <ul className="hub-accounts" aria-label="Comptes connectés">
@@ -62,7 +61,7 @@ export default function SocialHub() {
         </div>
       </header>
 
-      <nav className="hub-tabs" aria-label="Réseaux sociaux">
+      <nav className="hub-tabs" aria-label="Sections des réseaux sociaux">
         <NavLink to="/reseaux-sociaux/publications" className={({ isActive }) => (isActive ? 'is-active' : '')}>
           <Icon name="megaphone" />Publications{summary?.todo > 0 && <span className="badge-count" aria-label={`${summary.todo} à traiter`}>{summary.todo}</span>}
         </NavLink>
