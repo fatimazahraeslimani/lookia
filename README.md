@@ -11,6 +11,8 @@
 The interface is in French (the target users are French-speaking shops). The code comments and this documentation are in English.
 
 > To understand where each file lives and where to add new features, read **[PROJECT_STRUCTURE.md](PROJECT_STRUCTURE.md)**.
+>
+> For Docker, monitoring and CI/CD, read **[DEVOPS.md](DEVOPS.md)** (in French).
 
 ## Contents
 
