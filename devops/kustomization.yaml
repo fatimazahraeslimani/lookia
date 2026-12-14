@@ -24,10 +24,10 @@ resources:
 images:
   - name: lookia-backend
     newName: localhost:5001/lookia-backend
-    newTag: "latest"
+    newTag: "8-5871f5a"
   - name: lookia-frontend
     newName: localhost:5001/lookia-frontend
-    newTag: "latest"
+    newTag: "8-5871f5a"
 
 configMapGenerator:
   # Réglages non secrets du backend (les secrets viennent de lookia-secrets)
@@ -46,7 +46,7 @@ configMapGenerator:
       - DB_DATABASE=lookia
       - DB_USERNAME=lookia
       - QUEUE_CONNECTION=database
-      - APP_VERSION=latest
+      - APP_VERSION=8-5871f5a
   # Changelog Liquibase (mêmes fichiers que pour Docker Compose)
   - name: liquibase-changelog
     files:
